@@ -77,7 +77,10 @@ def _base_color_image(material):
     color = shaders[0].inputs['Base Color']
     if len(color.links) != 1:
         raise ValueError(f'{material.name}: Base Color must use the editable PNG atlas.')
-    node = color.links[0].from_node
+    link = color.links[0]
+    if link.from_socket.type != 'RGBA':
+        raise ValueError(f'{material.name}: Base Color must use a Color output, not alpha or scalar data.')
+    node = link.from_node
     # A constant multiplication is glTF's per-material baseColorFactor; keep it
     # intact so one shared atlas can serve both colored shell and neutral trim.
     if node.type == 'MIX':
@@ -90,7 +93,10 @@ def _base_color_image(material):
         linked = [sockets[key] for key in ('A_Color', 'B_Color') if sockets[key].is_linked]
         if len(linked) != 1 or len(linked[0].links) != 1:
             raise ValueError(f'{material.name}: Base Color multiply needs one texture and one constant color.')
-        node = linked[0].links[0].from_node
+        link = linked[0].links[0]
+        if link.from_socket.type != 'RGBA':
+            raise ValueError(f'{material.name}: Color Mix must use the texture Color output.')
+        node = link.from_node
     if node.type != 'TEX_IMAGE' or node.image is None or any(socket.is_linked for socket in node.inputs):
         raise ValueError(f'{material.name}: Base Color must use an image texture with the default UV coordinates.')
     image = node.image

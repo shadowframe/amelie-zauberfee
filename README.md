@@ -71,7 +71,13 @@ Die Pixelschrift **Pixelify Sans** (SIL Open Font License 1.1) wird über `@font
 
 ## Statisch veröffentlichen
 
-`npm run build` erzeugt `dist/`. Dieses Verzeichnis unverändert bei einem statischen Hoster veröffentlichen, z. B. GitHub Pages. Vite verwendet relative Asset-Pfade (`base: './'`), auch für Repository-Unterverzeichnisse. Es gibt keine serverseitigen Routen und keinen Backend-Schlüssel. Nicht direkt über `file://` starten.
+Veröffentlicht wird unter **https://shadowframe.github.io/amelie-zauberfee/**.
+
+`.github/workflows/pages.yml` baut und veröffentlicht die Website bei jedem Push auf `main`; zusätzlich ist ein manueller Start über **Actions → Deploy GitHub Pages → Run workflow** möglich. Unter **Settings → Pages → Source** muss **GitHub Actions** gewählt sein.
+
+Der Workflow installiert die npm-Abhängigkeiten, führt Unit-Tests, Typecheck/Build und Playwright-Browsertests aus und veröffentlicht nur bei Erfolg das Verzeichnis `dist/`. Die Blender-Quellen werden im CI nicht neu exportiert: `.blend`-Änderungen zuvor lokal mit `npm run assets:export` exportieren und die erzeugten GLBs/PNGs mit committen.
+
+Vite verwendet relative Asset-Pfade (`base: './'`), auch für das Repository-Unterverzeichnis. Es gibt keine serverseitigen Routen und keinen Backend-Schlüssel. `dist/` kann alternativ unverändert bei einem anderen statischen Hoster veröffentlicht werden. Nicht direkt über `file://` starten.
 
 ## Struktur und Erweiterung
 

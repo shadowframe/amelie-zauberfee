@@ -3,3 +3,7 @@ dist/
 test-results/
 playwright-report/
 .DS_Store
+.vite/
+__pycache__/
+*.pyc
+*.blend[0-9]*
