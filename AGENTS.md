@@ -1,38 +1,47 @@
 # Verbindliche Regeln für Coding-Agenten
 
-## Projekt und Zuständigkeit
+## Projektumfang und Stil
 
-- Three.js, TypeScript Strict Mode, Vite, natives HTML/CSS. Keine zusätzliche Game Engine und kein UI-Framework ohne begründete Freigabe.
-- Verbindlicher Grafikstil: grobe Voxel-Welt und ausschließlich das Chibi-Voxelmädchen mit braunen schulterlangen Haaren, rosa Oberteil und kurzer Denim-Latzhose. Keine Variantenwahl, runden Körperteile oder feinen Haarsträhnen; breite Haar- und Kleidungsquader bevorzugen.
-- GUI: kantige Pixel-Panels statt Glas/Blur, lokal eingebundene Pixelify Sans für Titel und Buttons, gut lesbare Systemschrift für Fließtext. Sichtbare Texte mindestens 16 CSS-Pixel, Formularlabels mindestens 18 Pixel und Buttons mindestens 22 Pixel; auf kleinen Geräten Inhalte kürzen, nicht die Schrift unter diese Grenzen verkleinern. Kontrast mindestens 4,5:1 für normale Texte.
-- Funktionierende Komponenten erhalten. Änderungen klein, modular und nachvollziehbar halten.
-- Eingabe, Simulation und Darstellung getrennt halten. PlayerState darf keine Meshes oder DOM-Elemente enthalten. Keine DOM-Abfragen in Bewegungs- oder Kollisionssystemen.
-- Konfiguration in src/core/Config.ts, gemeinsame Verträge in src/types/index.ts. Keine unkontrollierten any-Typen.
-- Keine Multiplayer-Server, Audioinhalte oder externen Assets ungefragt ergänzen.
-- Kanonische Quellen liegen nach Kategorie unter `assets/blender/characters/amelie-chibi.blend` und `assets/blender/items/treasure-chest.blend`; `assets/blender/world/` ist für spätere Weltquellen reserviert. Nicht TypeScript oder reimportierte GLBs zur Quelle machen. Benannte Einzelteile und UVs dort bearbeiten; Farbatlanten: `public/assets/textures/{amelie-chibi,treasure-chest}-basecolor.png`. Fotovorlage nicht einbetten. Quellen und Ausgaben ausschließlich über den gemeinsamen Katalog `assets/blender/assets.json` zuordnen; öffentliche GLB-/PNG-Pfade bleiben flach.
-- `AmelieChibi` → `Body` → `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg` als Empty-Hierarchie einschließlich Ursprüngen und Ruhepose erhalten. Blender: +Z oben, -Y vorne; Spiel: +Y oben, +Z vorne. Keine Armature oder Animationsclips für den bestehenden Pivot-Animator erforderlich.
-- Schatztruhen-Vertrag: `TreasureChest` mit direkt darunterliegenden Geschwistern `ChestBody` und `Lid`; lokales Scharnier von `Lid` in Spielkoordinaten `(0, 0.59, -0.4)`. Die grüne Schale heißt als Material `ChestShell`; Beschläge getrennt halten, damit sie beim Öffnen nicht mitgefärbt werden. Collider, Radius, Deckelanimation und Funken gehören weiter zur Laufzeit, nicht zum Export.
-- Nach Texture Paint **Image → Save All Images**, danach **File → Save**. Die aktuelle gepackte Blender-Textur gewinnt beim Export; externe PNG-Änderungen zuerst mit **Image → Reload** laden und anschließend Bilder sowie `.blend` speichern.
-- Nach Assetänderungen `npm run assets:export` mit lokalem Blender ausführen (`BLENDER_BIN` überschreibt den Programmpfad). `-- --asset treasure-chest` wählt ein Asset, `-- --list` prüft und listet den Katalog ohne Blender. `scripts/export-assets.mjs` / `scripts/export_assets.py` unterstützen derzeit starre Gruppen und einen gemeinsamen PNG-Atlas je Asset, auch mit mehreren Materialien. Chibi: fünf Meshes, ein Material. Beide GLBs enthalten den Atlas. Export gehört nicht zu `npm run build`; Blender-Änderungen sind erst danach im Spiel sichtbar. Keine prozedurale TypeScript-Quelle regenerieren. CI-`--check`, Budgets, Kompression, Hash-Cache, Weltkollektionen und Skelett-/Clip-Profile sind Vorschläge, keine vorhandenen Funktionen.
+- Three.js, TypeScript im Strict-Modus, Vite sowie natives HTML/CSS. Keine Game-Engine, kein UI-Framework und keine Backend-/Multiplayer-Infrastruktur ergänzen.
+- Die Welt bleibt eine grobe Voxel-Lichtung; die einzige Spielfigur ist Amélie: Chibi-Voxelmädchen mit braunen schulterlangen Haaren, rosa Oberteil und kurzer Denim-Latzhose. Keine Figurenvarianten, runden Körperteile oder feinen Haarsträhnen; breite Quader bevorzugen.
+- Keine Audioinhalte oder externen Assets ungefragt ergänzen. Die Lautstärkeeinstellung ist vorbereitet, es wird derzeit kein Ton abgespielt.
+- Funktionierende Komponenten erhalten. Änderungen klein, modular und nachvollziehbar halten; keine Vorschläge oder geplanten Funktionen als implementiert behandeln.
 
-## Laufzeitinvarianten
+## Architektur und Laufzeit
 
-- Delta Time in Sekunden, keine bildabhängigen Bewegungen. Suspendierte Zeit nicht nachsimulieren.
-- Pointer Events, genau ein primärer Pointer, Pointer Capture. pointercancel, lostpointercapture, blur, Menü und Sichtbarkeitswechsel räumen Zustände und Timer auf.
-- GUI darf keine Weltbewegung auslösen. Keine virtuellen Steuerkreuze oder Joysticks.
-- Diagonale Geschwindigkeit begrenzen. Kollisionsprüfung immer vor Positionsübernahme. Gespeicherte Positionen gegen die aktuelle Karte prüfen.
-- Keine unnötigen Allokationen im Frame-Loop. Geometrien und Materialien teilen, Besitzer eindeutig definieren und beim Entfernen freigeben.
-- Listener mit AbortController oder eindeutiger Abmeldung verwalten. Timer, RAF, ResizeObserver und Grafikressourcen in dispose aufräumen.
-- Mindestens 44 CSS-Pixel pro Touch-Ziel, iOS Safe Areas, 320px Hochformat und kurzes Querformat berücksichtigen. Menüs per Tastatur und Screenreader zugänglich halten.
-- Browserdaten sind nicht vertrauenswürdig; versionieren und validieren. Fehler verständlich melden, ohne das Spiel wegen nicht verfügbarer Speicherung unspielbar zu machen.
-- Vor `new Game` muss `GLTFLoader` beide Modelle über `import.meta.env.BASE_URL + 'assets/models/amelie-chibi.glb'` beziehungsweise `'assets/models/treasure-chest.glb'` geladen und ihre Verträge geprüft haben. Währenddessen `.asset-loading[role=status]` mit „Chibi und Schatztruhe werden geladen …“, noch kein Canvas und kein `window.__game`. Bei Assetfehlern sichtbarer `role=alert` mit „Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden. Bitte lade die Seite erneut.“, kein spielbarer Fallback.
+- Zuständigkeiten der bestehenden Module erhalten: `main` lädt und prüft Assets; `Game` setzt das Spiel zusammen und verwaltet Lebenszyklus/Pause; Eingabe (`InputManager`, `TouchInput`, `KeyboardInput`), Simulation (`MovementSystem`, `CollisionSystem`, `InteractionSystem`) und Darstellung (`CharacterModel`, `CharacterAnimator`, `Renderer`, `SceneManager`, UI) getrennt halten.
+- `PlayerState` enthält Simulationsdaten, keine Meshes oder DOM-Elemente. Keine DOM-Abfragen in Bewegungs- oder Kollisionssystemen. Zentrale Parameter nach `src/core/Config.ts`, gemeinsame Verträge nach `src/types/index.ts`; keine unkontrollierten `any`-Typen.
+- Delta Time in Sekunden verwenden und begrenzen; suspendierte Zeit nicht nachsimulieren. Diagonale Bewegung normalisieren. Kollision vor Übernahme einer Position prüfen; gespeicherte Positionen gegen die aktuelle Karte validieren.
+- Eingaben dürfen bei Menü, Fokusverlust, `pointercancel`, verlorenem Pointer Capture und Sichtbarkeitswechsel nicht aktiv bleiben. Einen primären Pointer verwenden; keine virtuellen Joysticks oder Steuerkreuze. GUI-Bedienung darf keine Weltbewegung auslösen.
+- Im Frame-Loop unnötige Allokationen vermeiden. Geometrien und Materialien teilen, Ressourcenbesitz klar halten und besessene Ressourcen beim Entfernen freigeben. Listener, Timer, RAF, ResizeObserver und Grafikressourcen beim Dispose zuverlässig aufräumen.
+- Browserdaten als nicht vertrauenswürdig behandeln: Speicherformat versionieren und validieren. Nicht verfügbaren Speicher verständlich melden, ohne das Spiel unspielbar zu machen.
 
-## Prüfung vor Abschluss
+## Oberfläche und Barrierefreiheit
 
-- npm run check und npm run build für Typen und statisches Deployment.
-- npm run test für die kleinen, isolierten Simulationstests.
-- npm run test:e2e für Änderungen an Eingaben, Kamera oder UI; zuvor npx playwright install chromium.
-- Relevante Randfälle testen: Tap, Hold, Drag, Release, Abbruch, Fokusverlust, WASD, Diagonalen, Hindernisse, Interaktionsradius, Menü, Hoch-/Querformat und kleine Displays. Assettests verwenden echte GLBs samt eingebettetem Atlas; solange eines der Modelle fehlt, bleibt der Start gesperrt. HTTP-Fehler und fehlende Pivots müssen sichtbar und ohne gestartetes Spiel enden. Schatztruhentests prüfen echte Bounds, Scharnier, zeitbasierte Deckelbewegung, getrennte Materialfarben und Reset; Browserinteraktion prüft den tatsächlichen Deckelzustand im Entwicklungssnapshot.
-- Sichtbare Änderungen im Browser ansehen. Emulation und echte Hardwareprüfung klar unterscheiden; keine ungemessenen FPS versprechen.
-- Neue Tests prüfen beobachtbares Verhalten, keine Quelltextfragmente oder interne Verdrahtung. Keine Tests abschwächen, um Fehler zu verdecken.
-- README und passende Dokumente bei veränderten Nutzerverträgen aktualisieren.
+- Kantige, deckende Pixel-Panels statt Glas-/Blur-Effekten. `Pixelify Sans` lokal für Titel und Buttons; gut lesbare Systemschrift für längere Texte.
+- Sichtbare Texte mindestens 16 CSS-Pixel, Formularlabels mindestens 18 Pixel, Buttons mindestens 22 Pixel; Kontrast normaler Texte mindestens 4,5:1. Auf kleinen Displays sekundäre Inhalte kürzen oder weglassen, nicht diese Schriftgrößen unterschreiten.
+- Touch-Ziele mindestens 44 CSS-Pixel. Safe Areas, 320px-Hochformat und kurzes Querformat berücksichtigen. Menüs per Tastatur und Screenreader bedienbar halten; Dialogfokus und Scrollbarkeit erhalten.
+
+## Kanonische Blender-Assets
+
+- Maßgebliche Quellen: `assets/blender/characters/amelie-chibi.blend` und `assets/blender/items/treasure-chest.blend`. `assets/blender/world/` ist für spätere Weltquellen reserviert; derzeit wird daraus kein Asset exportiert. Geometrie und UVs in den `.blend`-Quellen bearbeiten, nicht in TypeScript oder durch GLB-Reimport. Keine Fotovorlage einbetten.
+- `assets/blender/assets.json` ist der gemeinsame Katalog. Quellen sind nach Kategorie organisiert; öffentliche Laufzeitpfade bleiben flach: `public/assets/models/{amelie-chibi,treasure-chest}.glb` und `public/assets/textures/{amelie-chibi,treasure-chest}-basecolor.png`. Beide GLBs enthalten ihren Atlas.
+- Chibi-Hierarchie `AmelieChibi` → `Body` → `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg` erhalten, einschließlich Namen, Ursprüngen und Ruhepose. Blender: +Z oben, -Y vorne; Spiel: +Y oben, +Z vorne. Der bestehende Animator verwendet Pivot-Rotationen; keine Armature oder Animationsclips ergänzen.
+- Schatztruhe: `TreasureChest` mit direkten Geschwistern `ChestBody` und `Lid`; lokales Scharnier von `Lid` in Spielkoordinaten `(0, 0.59, -0.4)`. Das Material der grünen Schale heißt `ChestShell`; Beschläge bleiben getrennt. Collider, Interaktionsradius, Deckelanimation, Rückmeldungen und Funken gehören zur Laufzeit, nicht zum Export.
+- Nach Texture Paint zuerst **Image → Save All Images**, danach **File → Save**. Die aktuelle gepackte Blender-Textur ist beim Export maßgeblich. Extern bearbeitete PNGs zuerst in Blender mit **Image → Reload** laden, dann Bilder und `.blend` speichern.
+- Nach Blender-Änderungen `npm run assets:export` ausführen; `BLENDER_BIN` überschreibt den Blender-Pfad. `npm run assets:export -- --asset treasure-chest` exportiert ein Asset, `npm run assets:export -- --list` prüft/listet den Katalog ohne Blender. Der Export unterstützt starre Gruppen, einen PNG-Atlas je Asset und mehrere Materialien. Er ist nicht Teil von `npm run build`; GLB-Änderungen werden erst nach Export im Spiel sichtbar.
+- Keine nicht implementierten Exportfunktionen voraussetzen: insbesondere keine CI-`--check`-Option, Budgets, Kompression, Hash-Caches, Weltkollektionen oder Skelett-/Clip-Profile.
+
+## Start- und Assetvertrag
+
+- Vor `new Game` muss `GLTFLoader` beide Modelle laden: `import.meta.env.BASE_URL + 'assets/models/amelie-chibi.glb'` und `import.meta.env.BASE_URL + 'assets/models/treasure-chest.glb'`. Beide Modellverträge vor Spielstart prüfen; bei fehlendem oder ungültigem Modell keinen spielbaren Fallback starten.
+- Während des Ladens `.asset-loading[role=status]` mit „Chibi und Schatztruhe werden geladen …“ anzeigen; noch kein Canvas und kein `window.__game`. Bei Assetfehlern einen sichtbaren `role=alert` mit „Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden. Bitte lade die Seite erneut.“ anzeigen.
+
+## Prüfungen und Dokumentation
+
+- `npm run check`: TypeScript-Prüfung. `npm run build`: TypeScript-Prüfung und Vite-Build. `npm run test`: Vitest-Tests. `npm run test:e2e`: Playwright-Browserprüfungen; falls Chromium lokal fehlt, `npx playwright install chromium` ausführen.
+- Vor Abschluss mindestens `npm run check` und `npm run build` ausführen. Zusätzlich die betroffenen Unit-Tests bei Simulations-/Modell-/Speicheränderungen und betroffene E2E-Tests bei Eingabe-, Kamera- oder UI-Änderungen. Tests nicht abschwächen, um Fehler zu verdecken.
+- Relevante Eingaberandfälle berücksichtigen: Tap, Hold, Drag, Release, Abbruch, Fokusverlust, WASD, Diagonalen, Hindernisse, Interaktionsradius, Menü, Hoch-/Querformat und kleine Displays. Assettests verwenden echte GLBs samt eingebettetem Atlas; Ladefehler und fehlende Pivots müssen sichtbar bleiben und den Start verhindern. Truhentests decken Bounds, Scharnier, zeitbasierte Deckelbewegung, getrennte Materialfarben und Reset ab.
+- Sichtbare Browseränderungen im Browser prüfen. Mobile Emulation nicht als Test auf echter iOS-/Android-Hardware ausgeben; keine ungemessenen FPS versprechen.
+- Neue Tests nur für angeforderte Fälle oder relevante Fehler-/Randfälle; sie prüfen beobachtbares Verhalten, nicht Quelltextfragmente oder reine Verdrahtung.
+- README und passende Dokumente aktualisieren, wenn sich Nutzerverträge oder dokumentierte Abläufe ändern. Architektur-, Steuerungs- und Assetdetails gehören in `docs/ARCHITECTURE.md`, `docs/CONTROLS.md` beziehungsweise `docs/ASSET_GUIDE.md`.
