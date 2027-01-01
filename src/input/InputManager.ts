@@ -8,9 +8,9 @@ export class InputManager {
  private readonly point: Point2 = { x:0,z:0 };
  private screenX = 0; private screenY = 0;
  private readonly abort = new AbortController();
- constructor(canvas:HTMLCanvasElement, private readonly project:(x:number,y:number,out:Point2)=>boolean, private readonly callbacks:{ action:()=>void;menu:()=>void;stop:()=>void;target:(point:Point2)=>void }) {
+ constructor(canvas:HTMLCanvasElement, private readonly project:(x:number,y:number,out:Point2)=>boolean, private readonly callbacks:{ action:()=>void;jump:()=>void;menu:()=>void;stop:()=>void;target:(point:Point2)=>void }) {
   this.pointer = new TouchInput(canvas,{ tap:(x,y)=>this.setTarget(x,y,false),hold:(x,y)=>this.setTarget(x,y,true),move:(x,y)=>this.setTarget(x,y,true),stop:()=>this.clearTarget() });
-  this.keyboard = new KeyboardInput({ action:callbacks.action,menu:callbacks.menu,movement:()=>{if (this.pointer.active || this.intent.target) this.pointer.reset();} });
+  this.keyboard = new KeyboardInput({ action:callbacks.action,jump:callbacks.jump,menu:callbacks.menu,movement:()=>{if (this.pointer.active || this.intent.target) this.pointer.reset();} });
   window.addEventListener('blur',()=>this.reset(),{signal:this.abort.signal});
  }
  private setTarget(x:number,y:number,continuous:boolean):void {

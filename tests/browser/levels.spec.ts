@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { snapshot } from '../helpers/gamePage';
 
 const clearing = { id: 'clearing', name: 'Die Lichtung', spawn: { x: 0, z: 2.5 } } as const;
-const garden = { id: 'flower-garden', name: 'Blumengarten', spawn: { x: 0, z: 5.2 } } as const;
+const garden = { id: 'flower-garden', name: 'Blumengarten', spawn: { x: 0, z: 7.2 } } as const;
 const poll = { intervals: [25, 50, 100], timeout: 5000 };
 type Level = typeof clearing | typeof garden;
 

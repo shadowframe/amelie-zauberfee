@@ -95,10 +95,6 @@ kbd { display: inline-flex; justify-content: center; align-items: center; min-wi
   bottom: max(var(--edge), env(safe-area-inset-bottom));
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
 }
-.onboarding-hint { display: flex; align-items: center; gap: 12px; max-width: 26em; padding: 12px 14px; border: 2px solid var(--border); background: var(--paper); }
-.hint-mark { display: grid; place-items: center; flex: 0 0 24px; }
-.onboarding-hint strong { display: block; margin-bottom: 5px; font-size: max(16px, 1em); }
-.onboarding-hint div > span { display: block; font-size: max(16px, .9em); line-height: 1.45; color: var(--muted); }
 .interaction-card { display: flex; align-items: center; gap: 16px; padding: 16px; max-width: min(32em, 60%); min-width: 0; }
 .interaction-copy { flex: 1; min-width: 0; }
 .interaction-name { margin: 0; font-family: var(--pixel-font); font-size: max(24px, 1.55em); font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
@@ -197,8 +193,6 @@ kbd { display: inline-flex; justify-content: center; align-items: center; min-wi
   .menu-toggle kbd { display: none; }
   .hud-header { max-width: calc(100% - 290px); }
   .garden-brand h1 { font-size: calc(30px * var(--gui-scale)); }
-  .onboarding-hint { gap: 8px; padding: 10px; }
-  .hint-mark { display: none; }
   .interaction-card { max-width: 58%; }
 }
 @media (max-width: 700px) {
@@ -217,9 +211,6 @@ kbd { display: inline-flex; justify-content: center; align-items: center; min-wi
   .interaction-description { display: none; }
   .action-button { padding: 10px 12px; font-size: max(22px, 1.3em); }
   .action-arrow { display: none; }
-  .onboarding-hint { justify-content: center; padding: 8px; }
-  .onboarding-hint strong, .onboarding-hint div > span { display: block; font-size: max(16px, .9em); line-height: 1.5; }
-  .onboarding-hint strong { margin-bottom: 0; }
   .hud-toast { top: 44%; padding: 12px; }
 }
 @media (max-height: 560px) and (orientation: landscape) {
@@ -236,7 +227,7 @@ kbd { display: inline-flex; justify-content: center; align-items: center; min-wi
   .status-details { margin: 0 10px; padding: 10px 0; gap: 6px; }
   .hud-footer { display: flex; flex-direction: row; justify-content: flex-end; }
   .interaction-card { flex-direction: row; align-items: center; width: auto; max-width: 80%; padding: 10px 12px; }
-  .interaction-description, .onboarding-hint { display: none; }
+  .interaction-description { display: none; }
   .hud-toast { top: 40%; max-width: 60%; padding: 10px; }
   .menu-intro { padding: 16px 0; }
 }
@@ -253,4 +244,28 @@ kbd { display: inline-flex; justify-content: center; align-items: center; min-wi
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+.jump-button {
+  pointer-events: auto;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 56px; padding: 12px 16px;
+  border: 3px solid var(--border); box-shadow: 3px 3px 0 #182d25;
+  background: var(--green); color: var(--paper);
+  font: 600 max(22px, calc(25px * var(--gui-scale)))/1.15 var(--pixel-font);
+}
+.jump-button kbd { font: inherit; font-size: 16px; }
+@media (max-width: 700px) {
+  .jump-button { align-self: flex-start; }
+  .jump-button kbd { display: none; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .jump-button {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    top: 45%;
+    min-height: 48px;
+    padding: 8px 10px;
+  }
+  .jump-button kbd { display: none; }
 }

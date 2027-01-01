@@ -41,7 +41,7 @@ export class TestWorld {
   constructor(scene: Scene, private readonly chest: ChestModel, private readonly tree: TreeModel,
     private readonly bush: PlantModel, private readonly flowerPatch: PlantModel, private readonly hedge: HedgeModel,
     private readonly road: RoadModel, private readonly stone: StoneModel, level: LevelMap = LEVELS[DEFAULT_LEVEL],
-    private readonly house?: HouseModel) {
+    private readonly house?: HouseModel, private readonly houseTeal?: HouseModel) {
     this.bounds = levelBounds(level);
     this.createTarget();
     this.createSparkle();
@@ -65,8 +65,15 @@ export class TestWorld {
       if (!this.house) throw new Error('Haus-Asset fehlt für dieses Level.');
       this.house.root.position.set(level.house.x, 0, level.house.z);
       this.root.add(this.house.root);
-      this.obstacle('house', level.house.x, level.house.z + CONFIG.house.collisionOffsetZ,
-        CONFIG.house.collisionWidth, CONFIG.house.collisionDepth);
+      this.houseObstacle('house', level.house, this.house);
+    }
+    if (level.houseTeal) {
+      if (!this.houseTeal) throw new Error('Türkises Haus-Asset fehlt für dieses Level.');
+      // The level already provides ground. Overlapping site planes would flicker.
+      this.houseTeal.root.getObjectByName('Site')!.visible = false;
+      this.houseTeal.root.position.set(level.houseTeal.x, 0, level.houseTeal.z);
+      this.root.add(this.houseTeal.root);
+      this.houseObstacle('house-teal', level.houseTeal, this.houseTeal);
     }
     if (level.northMarker) this.createNorthMarker(level.northMarker);
     this.root.add(this.target, this.sparkle);
@@ -131,6 +138,7 @@ export class TestWorld {
     this.road.dispose();
     this.stone.dispose();
     this.house?.dispose();
+    this.houseTeal?.dispose();
     this.box.dispose();
     this.targetMaterial.dispose();
     this.sparkleMaterial.dispose();
@@ -197,6 +205,15 @@ export class TestWorld {
         this.root.add(batch);
       }
     }
+  }
+
+  private houseObstacle(id: string, position: Point2, house: HouseModel): void {
+    const b = house.footprint;
+    this.obstacles.push({
+      id, minX: position.x + b.minX, maxX: position.x + b.maxX,
+      minZ: position.z + b.minZ, maxZ: position.z + b.maxZ,
+      ...(house.triangles ? { mesh: { triangles: house.triangles, x: position.x, z: position.z } } : {}),
+    });
   }
 
   private obstacle(id: string, x: number, z: number, width: number, depth: number): void {

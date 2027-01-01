@@ -16,6 +16,7 @@ assets/blender/
   world/stone.blend
   world/road.blend
   world/house.blend
+  world/house-teal.blend
 ```
 
 `characters/`, `items/` und `world/` ordnen die **Quellen**, nicht die öffentlichen URLs.
@@ -31,6 +32,7 @@ assets/blender/
 | Steine | `public/assets/textures/stone-basecolor.png` | `public/assets/models/stone.glb` |
 | Straßenkacheln | `public/assets/textures/road-basecolor.png` | `public/assets/models/road.glb` |
 | Haus | `public/assets/textures/house-basecolor.png` | `public/assets/models/house.glb` |
+| Haus mit türkiser Fassade | `public/assets/textures/house-teal-basecolor.png` | `public/assets/models/house-teal.glb` |
 
 Die öffentlichen Pfade bleiben flach; insbesondere ändert sich die bestehende Chibi-URL nicht. Jede GLB enthält ihren PNG-Atlas, das Spiel lädt die editierbaren PNGs nicht separat. Ein GLB-Reimport nach Blender ist **kein vollständig verlustfreier Roundtrip**: Für die Laufzeit zusammengefasste Teile ersetzen die ursprüngliche Bearbeitungsstruktur nicht. Geometrie, UVs und Materialien immer in der kanonischen `.blend` bearbeiten; es gibt keinen TypeScript-Geometriecode zu regenerieren.
 
@@ -215,3 +217,9 @@ Die folgenden Schritte sind **Vorschläge**, keine vorhandenen Optionen oder zug
 
 Das aktuelle Projekt bleibt ein kleiner gemeinsamer Export, keine allgemeine Asset-Engine. Neue Katalogeinträge allein erzeugen noch keine Laufzeitintegration oder Interaktion. Vor zusätzlichen Kompressions-/Geometrie-Decodern erst auf realen iOS-/Android-Geräten messen; das DPR-Limit ersetzt keine Assetbudgets. Fremde Assets nur mit geklärter Herkunft und Lizenz ergänzen.
 
+
+## Hauskollision
+
+In beiden Hausdateien liegt ein Würfel namens `Collider` direkt unter `House`. Im Edit Mode kannst du seine Vertices verschieben und die Box an Wände und Veranda anpassen. Die Box als Mesh behalten und ihren Namen sowie die Elternzuordnung erhalten. Die Box wird mit der jeweiligen Hausdatei exportiert und im Spiel unsichtbar geschaltet. Die exportierten Dreiecke bestimmen die Kollision inklusive Skalierung. Niedrige Oberflächen können als Landeflächen dienen. Die äußeren Grenzen dienen nur der schnellen Vorauswahl. Bei älteren GLBs ohne `Collider` verwendet das Spiel die Geometrie unter `HouseStructure` und `RearVeranda` inklusive Dachüberständen. `Site` bleibt ausgeschlossen.
+
+Nach Änderungen in Blender das jeweilige Haus erneut exportieren. Für den Export eines Hauses ist der im Katalog eingetragene Collider erforderlich.

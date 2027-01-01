@@ -178,7 +178,11 @@ def export_asset(asset_id, output=None, texture=None):
         parent = root if group['parent'] == root.name else groups[group['parent']]
         if pivot is None or pivot.type != 'EMPTY' or pivot not in sources or pivot.parent != parent:
             raise ValueError(f'{asset_id}: expected empty {group["name"]} directly under {group["parent"]}.')
-    meshes = [obj for obj in sources if obj.type == 'MESH']
+    collider_name = asset.get('collider')
+    collider = source_scene.objects.get(collider_name) if collider_name else None
+    if collider_name and (collider is None or collider.type != 'MESH' or collider.parent != root):
+        raise ValueError(f'{asset_id}: expected mesh {collider_name} directly under {root.name}.')
+    meshes = [obj for obj in sources if obj.type == 'MESH' and obj != collider]
     allowed_armature = animation is not None and source_scene.objects.get(animation['armature'])
     if any(obj != root and obj not in groups.values() and obj.type != 'MESH' and obj != allowed_armature for obj in sources):
         raise ValueError(f'{asset_id}: root descendants must be configured group empties, meshes, or the configured armature.')
@@ -217,7 +221,13 @@ def export_asset(asset_id, output=None, texture=None):
             copy = obj.copy()
             export_scene.collection.objects.link(copy)
             copies[obj] = copy
-            if obj.type == 'MESH':
+            if obj == collider:
+                evaluated = obj.evaluated_get(depsgraph)
+                copy.data = bpy.data.meshes.new_from_object(evaluated, depsgraph=depsgraph)
+                copied_mesh_names.append(copy.data.name)
+                copy.data.materials.clear()
+                copy.modifiers.clear()
+            elif obj.type == 'MESH':
                 if animation is not None:
                     copy.data = obj.data.copy()
                     copied_mesh_names.append(copy.data.name)

@@ -19,6 +19,7 @@ Die Spielfläche verwendet touch-action: none. Menü und Einstellungen bleiben n
 | --- | --- |
 | W / S | -Z / +Z (vorwärts / rückwärts im angezeigten Garten) |
 | A / D | -X / +X (links / rechts) |
+| Leertaste | Springen |
 | E | Aktion, in Reichweite die Kiste umschalten |
 | Escape | Menü öffnen oder schließen |
 
@@ -26,7 +27,7 @@ Diagonalen sind normalisiert. Tastaturbewegung hat Vorrang und verwirft ein alte
 
 ## Oberfläche und Pause
 
-Menü links oben; Status rechts oben ein-/ausklappbar; kontextueller Button unten rechts. Im Menü pausieren Bewegung und Animationen. Das native Dialogelement hält den Tastaturfokus im Menü und gibt ihn beim Schließen zurück. Tabwechsel löscht Eingaben und pausiert das Rendering; der Charakter läuft nach Rückkehr nicht unbeabsichtigt weiter.
+Menü links oben; Status rechts oben ein-/ausklappbar; Springen und kontextueller Button unten. Springen ist auch per Touch oder Klick möglich. Während eines Sprungs bleiben horizontale Kollisionen mit Hausflächen aktiv. Auf erreichbaren Collider-Oberflächen kann Amélie landen. Bei niedrigen Absätzen bis 0,7 Spieleinheiten über den Füßen hüpft sie beim Anlaufen automatisch hoch, sofern oben Platz ist. Im Menü pausieren Bewegung und Animationen. Das native Dialogelement hält den Tastaturfokus im Menü und gibt ihn beim Schließen zurück. Tabwechsel löscht Eingaben und pausiert das Rendering; der Charakter läuft nach Rückkehr nicht unbeabsichtigt weiter.
 
 Über **Menü → Level auswählen** wechselst du per Klick, Touch oder Tastatur zwischen **Die Lichtung** und **Blumengarten**. Die Seite bleibt geöffnet. Jede Karte merkt sich Amélies Position getrennt, auch beim Neuladen. Fehlt eine begehbare gespeicherte Position, beginnt die Karte am eigenen Startpunkt. Beim Kartenwechsel oder Neuladen ist die Truhe wieder geschlossen.
 

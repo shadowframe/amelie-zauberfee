@@ -3,6 +3,7 @@ import type { GameSettings } from '../types';
 interface HUDCallbacks {
   menu: () => void;
   action: () => void;
+  jump: () => void;
   toggleStatus: () => void;
 }
 
@@ -66,10 +67,7 @@ export class HUD {
       </section>
       <div class="hud-toast" role="status" aria-live="polite" aria-atomic="true"></div>
       <footer class="hud-footer">
-        <div class="onboarding-hint">
-          <span class="hint-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8v8H8zM12 11v9m-4-4h8m-8 0v4h8v-4"/></svg></span>
-          <div><strong>Tippen: gehen</strong><span>Halten & ziehen: folgen</span></div>
-        </div>
+        <button class="jump-button" type="button" aria-label="Springen" title="Springen · Leertaste">Springen <kbd>Space</kbd></button>
         <section class="interaction-card pixel-panel" aria-label="Entdeckung in der Nähe">
           <div class="interaction-copy"><h2 class="interaction-name">Auf Entdeckung</h2><p class="interaction-description">Geh zur Lichttruhe.</p></div>
           <button class="action-button" type="button" disabled data-testid="action-button"><span class="action-name">Erkunden</span><span class="action-arrow" aria-hidden="true">↗</span><kbd>E</kbd></button>
@@ -91,6 +89,7 @@ export class HUD {
     this.statusButton.setAttribute('aria-controls', this.statusDetails.id);
     this.statusButton.setAttribute('aria-label', 'Statusdetails ausblenden');
     this.root.querySelector('.menu-toggle')!.addEventListener('click', callbacks.menu, { signal: this.events.signal });
+    this.root.querySelector('.jump-button')!.addEventListener('click', callbacks.jump, { signal: this.events.signal });
     this.actionButton.addEventListener('click', callbacks.action, { signal: this.events.signal });
     this.statusButton.addEventListener('click', callbacks.toggleStatus, { signal: this.events.signal });
     for (const event of ['pointerdown', 'pointerup', 'pointermove', 'click', 'dblclick', 'contextmenu', 'wheel']) {

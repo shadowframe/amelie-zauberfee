@@ -17,6 +17,7 @@ import type { HouseModel } from '../entities/HouseModel';
 import { CharacterAnimator } from '../animation/CharacterAnimator';
 import { TestWorld } from '../world/TestWorld';
 import { CollisionSystem } from '../systems/CollisionSystem';
+import { JumpSystem } from '../systems/JumpSystem';
 import { MovementSystem } from '../systems/MovementSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
 import { StorageSystem } from '../systems/StorageSystem';
@@ -33,6 +34,7 @@ export class Game {
  private readonly world: TestWorld;
  private readonly collision: CollisionSystem;
  private readonly movement: MovementSystem;
+ private readonly jump = new JumpSystem();
  private readonly interactions: InteractionSystem;
  private readonly events = new EventBus<{ notice:string }>();
  private readonly storage: StorageSystem;
@@ -56,7 +58,7 @@ export class Game {
  private lastSavedX = NaN; private lastSavedZ = NaN;
  private readonly hudData = { x:0,z:0,speed:0,animation:'Idle',interaction:null as string|null,description:null as string|null };
  constructor(private readonly container:HTMLElement, private readonly model:CharacterModel, private readonly chest:ChestModel,
-  tree:TreeModel, bush:PlantModel, flowerPatch:PlantModel, hedge:HedgeModel, road:RoadModel, stone:StoneModel, house:HouseModel) {
+  tree:TreeModel, bush:PlantModel, flowerPatch:PlantModel, hedge:HedgeModel, road:RoadModel, stone:StoneModel, house:HouseModel, houseTeal:HouseModel) {
   this.animator = new CharacterAnimator(model);
   let backend: Storage | null = null;
   try { backend = window.localStorage; } catch (error) { console.warn('Lokale Speicherung ist in diesem Browser nicht verfügbar.',error); }
@@ -65,7 +67,7 @@ export class Game {
   this.settings = saved.settings;
   this.level = saved.level;
   this.positions = saved.positions;
-  this.world = new TestWorld(this.scene.scene, chest, tree, bush, flowerPatch, hedge, road, stone, LEVELS[this.level], house);
+  this.world = new TestWorld(this.scene.scene, chest, tree, bush, flowerPatch, hedge, road, stone, LEVELS[this.level], house, houseTeal);
   this.collision = new CollisionSystem(this.world.obstacles, this.world.bounds);
   this.movement = new MovementSystem(this.collision);
   this.interactions = new InteractionSystem(this.world.interactables);
@@ -74,13 +76,13 @@ export class Game {
   this.renderer.canvas.setAttribute('aria-label','3D-Spielwelt. Tippen zum Laufen, halten zum Steuern.');
   this.renderer.canvas.dataset.testid = 'world';
   this.scene.scene.add(this.model.root);
-  this.hud = new HUD(container,{ menu:()=>this.toggleMenu(),action:()=>this.act(),toggleStatus:()=>this.applySettings({...this.settings,statusCollapsed:!this.settings.statusCollapsed}) });
+  this.hud = new HUD(container,{ menu:()=>this.toggleMenu(),action:()=>this.act(),jump:()=>this.startJump(),toggleStatus:()=>this.applySettings({...this.settings,statusCollapsed:!this.settings.statusCollapsed}) });
   this.menu = new Menu(container,this.settings,LEVEL_OPTIONS,{
    resume:()=>this.closeMenu(), reset:()=>this.reset(), settings:s=>this.applySettings(s), selectLevel:id=>this.selectLevel(id),
   });
   this.showLevelName();
   this.events.on('notice',message=>this.hud.notify(message));
-  this.input = new InputManager(this.renderer.canvas,(x,y,out)=>this.project(x,y,out),{ action:()=>this.act(),menu:()=>this.toggleMenu(),stop:()=>{this.movement.stop(this.player.state);this.world.hideTarget();},target:point=>this.world.showTarget(point) });
+  this.input = new InputManager(this.renderer.canvas,(x,y,out)=>this.project(x,y,out),{ action:()=>this.act(),jump:()=>this.startJump(),menu:()=>this.toggleMenu(),stop:()=>{this.movement.stop(this.player.state);this.world.hideTarget();},target:point=>this.world.showTarget(point) });
   this.loop = new GameLoop(dt=>this.update(dt));
   this.applySettings(this.settings);
   this.resizeObserver = new ResizeObserver(()=>this.resize()); this.resizeObserver.observe(container); this.resize();
@@ -108,9 +110,11 @@ export class Game {
  private update(dt:number):void {
   if (!this.menu.isOpen) {
    const state=this.player.state;
-   if (this.movement.update(state,this.input.sample(),dt)) this.input.clearTarget();
+   if (this.movement.update(state,this.input.sample(),dt,this.jump.height)) this.input.clearTarget();
+   if (this.movement.autoJumpTarget !== null) this.jump.jumpTo(this.movement.autoJumpTarget);
+   this.jump.update(dt,this.collision.surfaceAt(state.position,this.jump.height));
    this.animator.update(dt,this.movement.speed); state.animation=this.animator.state;
-   this.model.root.position.copy(state.position);this.model.root.rotation.y=state.heading;
+   this.model.root.position.copy(state.position);this.model.root.position.y += this.jump.height;this.model.root.rotation.y=state.heading;
    this.world.update(dt);this.camera.update(state.position,dt);
   }
   this.hudTime+=dt;
@@ -124,13 +128,16 @@ export class Game {
   data.x=state.position.x;data.z=state.position.z;data.speed=this.movement.speed;data.animation=state.animation;data.interaction=object?.name??null;data.description=object?.description??null;
   this.hud.update(data);
  }
+ private startJump():void {
+  if (!this.menu.isOpen && !document.hidden && !this.contextLost) this.jump.jump();
+ }
  private act():void {
   if (this.menu.isOpen || document.hidden || !this.animator.triggerAction()) return;
   const message=this.interactions.execute(this.player.state.position);
   if (message) this.events.emit('notice',message);
   this.updateHud();
  }
- private toggleMenu():void { if (this.menu.isOpen) this.closeMenu();else {this.input.setEnabled(false);this.menu.open();this.save();this.updateHud();} }
+ private toggleMenu():void { if (this.menu.isOpen) this.closeMenu();else {this.input.setEnabled(false);this.jump.reset();this.model.root.position.y=this.player.state.position.y;this.menu.open();this.save();this.updateHud();} }
  private closeMenu():void {this.menu.close();this.input.setEnabled(true);}
  private applySettings(settings:GameSettings):void {
   this.settings={...settings};this.renderer.applySettings(settings);this.camera.setDistance(settings.cameraDistance);
@@ -157,6 +164,7 @@ export class Game {
  }
  private enterLevel(id:LevelId):void {
   this.input.reset();
+  this.jump.reset();
   this.animator.reset();
   if (this.level === id) this.world.reset();
   else {
@@ -185,8 +193,8 @@ export class Game {
   this.events.emit('notice','Ein neuer Anfang. Willkommen auf der Lichtung.');
  }
  /** Read-only snapshot for diagnostics, browser QA and future network adapters. */
- snapshot():{level:LevelId;x:number;z:number;speed:number;animation:string;menuOpen:boolean;interaction:string|null;settings:GameSettings;chest:{open:boolean;lidAngle:number}} {
-  const p=this.player.state;return {level:this.level,x:p.position.x,z:p.position.z,speed:this.movement.speed,animation:p.animation,menuOpen:this.menu.isOpen,interaction:this.interactions.current?.id??null,settings:{...this.settings},chest:{open:this.chest.isOpen,lidAngle:this.chest.lid.rotation.x}};
+ snapshot():{level:LevelId;x:number;z:number;jumpHeight:number;speed:number;animation:string;menuOpen:boolean;interaction:string|null;settings:GameSettings;chest:{open:boolean;lidAngle:number}} {
+  const p=this.player.state;return {level:this.level,x:p.position.x,z:p.position.z,jumpHeight:this.jump.height,speed:this.movement.speed,animation:p.animation,menuOpen:this.menu.isOpen,interaction:this.interactions.current?.id??null,settings:{...this.settings},chest:{open:this.chest.isOpen,lidAngle:this.chest.lid.rotation.x}};
  }
  dispose():void {
   this.save();this.loop.stop();this.abort.abort();this.resizeObserver.disconnect();this.input.dispose();this.hud.dispose();this.menu.dispose();this.events.clear();

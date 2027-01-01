@@ -9,9 +9,9 @@ Jede Welt hat eine eigene `level_map.ts` unter [`src/world/levels/`](../../src/w
 | Karte (stabile ID) | Spalten × Zeilen | Weltgrenzen X / Z | Start `(X, Z)` | Inhalt |
 | --- | --- | --- | --- | --- |
 | [Die Lichtung](../../src/world/levels/clearing/level_map.ts) (`clearing`) | 11 × 11 | −14 bis +14 / −14 bis +14 | `(0, 2.5)` | Kreuzung, Würfel, Truhe |
-| [Blumengarten](../../src/world/levels/flower-garden/level_map.ts) (`flower-garden`) | 13 × 9 | −16,4 bis +16,4 / −11,6 bis +11,6 | `(0, 5.2)` | Mittiges Haus, freie Grasfläche |
+| [Blumengarten](../../src/world/levels/flower-garden/level_map.ts) (`flower-garden`) | 13 × 9 | −16,4 bis +16,4 / −11,6 bis +11,6 | `(0, 7.2)` | Mittiges Haus, freie Grasfläche |
 
-Die Lichtung hat eine mittige Kreuzung, vier farbige Würfel und einen Nordpfeil. Der Blumengarten ist vorerst eine offene, leere Grasfläche mit einem mittigen Haus bei `(0, 0)`; Rasterobjekte, Truhe und umlaufende Hecke fehlen dort.
+Die Lichtung hat eine mittige Kreuzung, vier farbige Würfel und einen Nordpfeil. Der Blumengarten ist vorerst eine offene, leere Grasfläche mit zwei Häusern bei `(0, 0)` und `(9.2, 0)`; Rasterobjekte, Truhe und umlaufende Hecke fehlen dort.
 
 Jede Karte merkt sich Amélies letzte Position über Wechsel und Neuladen hinweg. Fehlt eine gültige Position oder ist sie außerhalb der begehbaren Grenzen oder durch ein Hindernis blockiert, startet Amélie am Startpunkt der jeweiligen Karte. Ein alter Spielstand (Version 1) übernimmt seine Position in die Lichtung. Einstellungen gelten für alle Karten. Falls eine Karte eine Truhe enthält, ist sie bei jedem Kartenwechsel und nach einem Neuladen wieder geschlossen. **Spiel zurücksetzen** löscht die gespeicherten Positionen aller Karten, stellt die Standardeinstellungen wieder her und bringt Amélie zum Start der Lichtung.
 
@@ -46,7 +46,7 @@ Beispiel Blumengarten: Spalte 3, Zeile 4 ist die westliche Kreuzung, also `((3 �
 ## Start, Truhe und optionale Objekte
 
 - `name` ist der Anzeigename im Menü. Die stabile ID ist separat der Schlüssel in der Kartenregistrierung.
-- `spawn` ist eine freie Weltkoordinate `{ x, z }`. `chest` und `house` sind optionale Objektpositionen; das Haus wird aus `assets/blender/world/house.blend` geladen und besitzt einen Collider. `perimeter: 'open'` schaltet die sonst umlaufende Hecke ab.
+- `spawn` ist eine freie Weltkoordinate `{ x, z }`. `chest`, `house` und `houseTeal` sind optionale Objektpositionen. Die Häuser stammen aus `assets/blender/world/house.blend` und `house-teal.blend` und besitzen jeweils einen Collider. `perimeter: 'open'` schaltet die sonst umlaufende Hecke ab.
 - `ground` enthält `grass` für die obere Fläche und `earth` für den sichtbaren Erdsockel, jeweils als Hexfarbe.
 - `plinths` ist optional: kollidierende Würfel mit `{ id, x, z, size, color }`. `id` muss innerhalb dieser Karte eindeutig sein; `size` ist die Kantenlänge in Spieleinheiten.
 - `northMarker` ist optional: Mittelpunkt `{ x, z }` des begehbaren Nordpfeils.
