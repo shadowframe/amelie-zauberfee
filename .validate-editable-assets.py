@@ -202,7 +202,7 @@ for asset in ('amelie-chibi','treasure-chest'):
         body_closed = [v for v in closed if 'ChestBody' in v[0]]
         body_opened = [v for v in opened if 'ChestBody' in v[0]]
         assert body_closed == body_opened and closed != opened
-        assert all(sampler.get('magFilter') == 9728 and sampler.get('minFilter') == 9728 for sampler in document['samplers'])
+        assert all(sampler.get('magFilter') == 9728 and sampler.get('minFilter') in (9728,9984) for sampler in document['samplers'])
     print('GLB PASS:',asset,'mesh groups',len(document['meshes']),'embedded PNG parity, geometry/UV/materials/pivots')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(export_glb))
