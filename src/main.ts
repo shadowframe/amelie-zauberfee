@@ -7,6 +7,7 @@ import { PlantModel } from './entities/PlantModel';
 import { HedgeModel } from './entities/HedgeModel';
 import { RoadModel } from './entities/RoadModel';
 import { StoneModel } from './entities/StoneModel';
+import { HouseModel } from './entities/HouseModel';
 import '@fontsource/pixelify-sans/latin-600.css';
 import './styles/main.css';
 
@@ -40,16 +41,17 @@ async function loadModels() {
     HedgeModel.load(import.meta.env.BASE_URL + 'assets/models/hedge.glb'),
     RoadModel.load(import.meta.env.BASE_URL + CONFIG.assets.road),
     StoneModel.load(import.meta.env.BASE_URL + CONFIG.assets.stone),
+    HouseModel.load(import.meta.env.BASE_URL + CONFIG.assets.house),
   ]);
-  const [character, chest, tree, bush, flowerPatch, hedge, road, stone] = results;
+  const [character, chest, tree, bush, flowerPatch, hedge, road, stone, house] = results;
   // Wait for all results so a late successful request never leaks its resources.
   if (character.status === 'rejected' || chest.status === 'rejected' || tree.status === 'rejected'
       || bush.status === 'rejected' || flowerPatch.status === 'rejected' || hedge.status === 'rejected'
-      || road.status === 'rejected' || stone.status === 'rejected') {
+      || road.status === 'rejected' || stone.status === 'rejected' || house.status === 'rejected') {
     for (const result of results) if (result.status === 'fulfilled') result.value.dispose();
     throw results.find(result => result.status === 'rejected')!.reason;
   }
-  return [character.value, chest.value, tree.value, bush.value, flowerPatch.value, hedge.value, road.value, stone.value] as const;
+  return [character.value, chest.value, tree.value, bush.value, flowerPatch.value, hedge.value, road.value, stone.value, house.value] as const;
 }
 
 void loadModels().then(models => {

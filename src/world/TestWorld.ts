@@ -16,6 +16,7 @@ import type { PlantModel } from '../entities/PlantModel';
 import type { HedgeModel } from '../entities/HedgeModel';
 import type { RoadModel } from '../entities/RoadModel';
 import type { StoneModel, StonePlacement } from '../entities/StoneModel';
+import type { HouseModel } from '../entities/HouseModel';
 import type { Bounds, InteractiveObject, LevelMap, Obstacle, Point2 } from '../types';
 import { placeLevelTiles } from './LevelLayout';
 import { DEFAULT_LEVEL, LEVELS, levelBounds } from './levels';
@@ -39,7 +40,8 @@ export class TestWorld {
 
   constructor(scene: Scene, private readonly chest: ChestModel, private readonly tree: TreeModel,
     private readonly bush: PlantModel, private readonly flowerPatch: PlantModel, private readonly hedge: HedgeModel,
-    private readonly road: RoadModel, private readonly stone: StoneModel, level: LevelMap = LEVELS[DEFAULT_LEVEL]) {
+    private readonly road: RoadModel, private readonly stone: StoneModel, level: LevelMap = LEVELS[DEFAULT_LEVEL],
+    private readonly house?: HouseModel) {
     this.bounds = levelBounds(level);
     this.createTarget();
     this.createSparkle();
@@ -58,7 +60,14 @@ export class TestWorld {
     this.root.name = level.name;
     this.createGarden(level);
     this.placeLayout(level.rows);
-    this.createChest(level.chest);
+    if (level.chest) this.createChest(level.chest);
+    if (level.house) {
+      if (!this.house) throw new Error('Haus-Asset fehlt für dieses Level.');
+      this.house.root.position.set(level.house.x, 0, level.house.z);
+      this.root.add(this.house.root);
+      this.obstacle('house', level.house.x, level.house.z + CONFIG.house.collisionOffsetZ,
+        CONFIG.house.collisionWidth, CONFIG.house.collisionDepth);
+    }
     if (level.northMarker) this.createNorthMarker(level.northMarker);
     this.root.add(this.target, this.sparkle);
     this.batchStaticMeshes();
@@ -121,6 +130,7 @@ export class TestWorld {
     this.hedge.dispose();
     this.road.dispose();
     this.stone.dispose();
+    this.house?.dispose();
     this.box.dispose();
     this.targetMaterial.dispose();
     this.sparkleMaterial.dispose();
@@ -202,17 +212,19 @@ export class TestWorld {
     this.mesh(this.box, earth, 0, -0.46, 0, width + 0.15, 0.75, depth + 0.15);
     this.mesh(this.box, grass, 0, -0.11, 0, width, 0.2, depth);
 
-    for (const x of [minX + 0.26, maxX - 0.26]) {
-      const hedge = this.hedge.clone(0.52, depth, 0.57, depth);
-      hedge.position.set(x, 0, 0);
-      this.root.add(hedge);
-      this.obstacle(`hedge-x-${x}`, x, 0, 0.58, depth);
-    }
-    for (const z of [minZ + 0.26, maxZ - 0.26]) {
-      const hedge = this.hedge.clone(width - 0.52, 0.52, width - 0.52, 0.57);
-      hedge.position.set(0, 0, z);
-      this.root.add(hedge);
-      this.obstacle(`hedge-z-${z}`, 0, z, width - 0.52, 0.58);
+    if (level.perimeter !== 'open') {
+      for (const x of [minX + 0.26, maxX - 0.26]) {
+        const hedge = this.hedge.clone(0.52, depth, 0.57, depth);
+        hedge.position.set(x, 0, 0);
+        this.root.add(hedge);
+        this.obstacle(`hedge-x-${x}`, x, 0, 0.58, depth);
+      }
+      for (const z of [minZ + 0.26, maxZ - 0.26]) {
+        const hedge = this.hedge.clone(width - 0.52, 0.52, width - 0.52, 0.57);
+        hedge.position.set(0, 0, z);
+        this.root.add(hedge);
+        this.obstacle(`hedge-z-${z}`, 0, z, width - 0.52, 0.58);
+      }
     }
 
     if (!level.plinths?.length) return;

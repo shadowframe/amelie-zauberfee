@@ -2,7 +2,7 @@
 
 ## Kanonische Quellen und Laufzeitdateien
 
-Chibi, Schatztruhe, Baum, Busch, Blumenbeet, Hecke, Steine und Straßenkacheln sind lokale, editierbare Blender-Assets. Der Boden und weitere Szenenelemente entstehen im Code. Keine Fotovorlage ist in `.blend`, Atlas oder GLB eingebettet. Fremde Modelle oder Audioquellen sind nicht nötig.
+Chibi, Schatztruhe, Baum, Busch, Blumenbeet, Hecke, Steine, Straßenkacheln und das Haus sind lokale, editierbare Blender-Assets. Der Boden und weitere Szenenelemente entstehen im Code. Keine Fotovorlage ist in `.blend`, Atlas oder GLB eingebettet. Fremde Modelle oder Audioquellen sind nicht nötig.
 
 ```text
 assets/blender/
@@ -15,6 +15,7 @@ assets/blender/
   world/hedge.blend
   world/stone.blend
   world/road.blend
+  world/house.blend
 ```
 
 `characters/`, `items/` und `world/` ordnen die **Quellen**, nicht die öffentlichen URLs.
@@ -29,6 +30,7 @@ assets/blender/
 | Hecke | `public/assets/textures/hedge-basecolor.png` | `public/assets/models/hedge.glb` |
 | Steine | `public/assets/textures/stone-basecolor.png` | `public/assets/models/stone.glb` |
 | Straßenkacheln | `public/assets/textures/road-basecolor.png` | `public/assets/models/road.glb` |
+| Haus | `public/assets/textures/house-basecolor.png` | `public/assets/models/house.glb` |
 
 Die öffentlichen Pfade bleiben flach; insbesondere ändert sich die bestehende Chibi-URL nicht. Jede GLB enthält ihren PNG-Atlas, das Spiel lädt die editierbaren PNGs nicht separat. Ein GLB-Reimport nach Blender ist **kein vollständig verlustfreier Roundtrip**: Für die Laufzeit zusammengefasste Teile ersetzen die ursprüngliche Bearbeitungsstruktur nicht. Geometrie, UVs und Materialien immer in der kanonischen `.blend` bearbeiten; es gibt keinen TypeScript-Geometriecode zu regenerieren.
 
@@ -45,6 +47,7 @@ npm run assets:export -- --asset flower-patch   # Nur das Blumenbeet exportieren
 npm run assets:export -- --asset hedge          # Nur die Hecke exportieren
 npm run assets:export -- --asset stone          # Nur die Steine exportieren
 npm run assets:export -- --asset road           # Nur die Straßenkacheln exportieren
+npm run assets:export -- --asset house          # Nur das Haus exportieren
 npm run assets:export -- --list                # Katalog prüfen und ohne Blender auflisten
 BLENDER_BIN=/pfad/zu/blender npm run assets:export
 ```

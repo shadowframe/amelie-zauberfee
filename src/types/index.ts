@@ -11,7 +11,9 @@ export interface LevelMap {
   name: string;
   rows: readonly string[];
   spawn: Point2;
-  chest: Point2;
+  chest?: Point2;
+  house?: Point2;
+  perimeter?: 'hedged' | 'open';
   ground: { grass: string; earth: string };
   plinths?: readonly (Point2 & { id: string; size: number; color: string })[];
   northMarker?: Point2;

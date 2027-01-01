@@ -166,7 +166,7 @@ test('echte stone.glb mit eingebettetem Farbatlas startet das Spiel', async ({ p
 
 for (const [file, pivot] of [
   ['bush.glb', 'BushLight'], ['flower-patch.glb', 'FlowersYellow'], ['hedge.glb', 'HedgeTop'], ['road.glb', 'RoadCrossing'],
-  ['stone.glb', 'StoneCluster'],
+  ['stone.glb', 'StoneCluster'], ['house.glb', 'RearVeranda'],
 ] as const) {
   test(`${file} ist für den Spielstart erforderlich`, async ({ page }) => {
     await page.route(`**/assets/models/${file}`, route => route.fulfill({ status: 404, body: 'Nicht gefunden' }));
@@ -191,7 +191,7 @@ for (const [file, pivot] of [
   });
 }
 
-for (const delayedFile of ['bush.glb', 'hedge.glb', 'road.glb', 'stone.glb']) {
+for (const delayedFile of ['bush.glb', 'hedge.glb', 'road.glb', 'stone.glb', 'house.glb']) {
   test(`${delayedFile} sperrt den Spielstart während die Weltmodelle parallel laden`, async ({ page }) => {
     const { promise: gate, resolve: release } = Promise.withResolvers<void>();
     const bushRoute = '**/assets/models/bush.glb';

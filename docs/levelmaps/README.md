@@ -1,19 +1,19 @@
 # Levelkarten
 
-Jede Welt hat eine eigene `level_map.ts` unter [`src/world/levels/`](../../src/world/levels/). Dort stehen das ASCII-Raster, der Startpunkt, die Schatztruhe und die Bodenfarben zusammen. Alle Karten verwenden dieselben vorhandenen Modelle. Ein neues Layout braucht weder eine neue Blender-Datei noch einen Asset-Export.
+Jede Welt hat eine eigene `level_map.ts` unter [`src/world/levels/`](../../src/world/levels/). Dort stehen das ASCII-Raster, Startpunkt und Bodenfarben; Truhe und Haus sind optional über Weltkoordinaten platziert. Das Hausmodell kommt aus Blender und wird über den Assetkatalog exportiert.
 
 ## Karten im Spiel
 
 **Menü → Level auswählen** und eine Karte wählen. Das Spiel wechselt die Welt im selben Canvas, ohne die Seite neu zu laden.
 
-| Karte (stabile ID) | Spalten × Zeilen | Weltgrenzen X / Z | Start `(X, Z)` | Truhe `(X, Z)` |
+| Karte (stabile ID) | Spalten × Zeilen | Weltgrenzen X / Z | Start `(X, Z)` | Inhalt |
 | --- | --- | --- | --- | --- |
-| [Die Lichtung](../../src/world/levels/clearing/level_map.ts) (`clearing`) | 11 × 11 | −14 bis +14 / −14 bis +14 | `(0, 2.5)` | `(2, 0)` |
-| [Blumengarten](../../src/world/levels/flower-garden/level_map.ts) (`flower-garden`) | 13 × 9 | −16,4 bis +16,4 / −11,6 bis +11,6 | `(0, 4.8)` | `(0, -2.4)` |
+| [Die Lichtung](../../src/world/levels/clearing/level_map.ts) (`clearing`) | 11 × 11 | −14 bis +14 / −14 bis +14 | `(0, 2.5)` | Kreuzung, Würfel, Truhe |
+| [Blumengarten](../../src/world/levels/flower-garden/level_map.ts) (`flower-garden`) | 13 × 9 | −16,4 bis +16,4 / −11,6 bis +11,6 | `(0, 5.2)` | Mittiges Haus, freie Grasfläche |
 
-Die Lichtung hat eine mittige Kreuzung, vier farbige Würfel und einen Nordpfeil. Im wärmer gefärbten Blumengarten verlaufen die beiden Längsstraßen in den Spalten 3 und 9, verbunden durch die Querstraße in Zeile 4 (jeweils ab null gezählt). Zwischen den Blumenbeeten führt die freie Mittelachse vom Start bis in Reichweite der Truhe.
+Die Lichtung hat eine mittige Kreuzung, vier farbige Würfel und einen Nordpfeil. Der Blumengarten ist vorerst eine offene, leere Grasfläche mit einem mittigen Haus bei `(0, 0)`; Rasterobjekte, Truhe und umlaufende Hecke fehlen dort.
 
-Jede Karte merkt sich Amélies letzte Position über Wechsel und Neuladen hinweg. Fehlt eine gültige Position oder ist sie außerhalb der begehbaren Grenzen oder durch ein Hindernis blockiert, startet Amélie am Startpunkt der jeweiligen Karte. Ein alter Spielstand (Version 1) übernimmt seine Position in die Lichtung. Einstellungen gelten für alle Karten. Die Truhe ist bei jedem Kartenwechsel und nach einem Neuladen wieder geschlossen. **Spiel zurücksetzen** löscht die gespeicherten Positionen aller Karten, stellt die Standardeinstellungen wieder her und bringt Amélie zum Start der Lichtung.
+Jede Karte merkt sich Amélies letzte Position über Wechsel und Neuladen hinweg. Fehlt eine gültige Position oder ist sie außerhalb der begehbaren Grenzen oder durch ein Hindernis blockiert, startet Amélie am Startpunkt der jeweiligen Karte. Ein alter Spielstand (Version 1) übernimmt seine Position in die Lichtung. Einstellungen gelten für alle Karten. Falls eine Karte eine Truhe enthält, ist sie bei jedem Kartenwechsel und nach einem Neuladen wieder geschlossen. **Spiel zurücksetzen** löscht die gespeicherten Positionen aller Karten, stellt die Standardeinstellungen wieder her und bringt Amélie zum Start der Lichtung.
 
 ## ASCII-Legende
 
@@ -28,7 +28,7 @@ Jede Karte merkt sich Amélies letzte Position über Wechsel und Neuladen hinweg
 | `B` | Busch in der Kachelmitte | Nein |
 | `S` | Steingruppe in der Kachelmitte | Nein |
 
-`rows` muss nichtleer und rechteckig sein: alle Zeilen gleich lang, keine Leerzeichen und nur die Zeichen der Legende. Das Spiel leitet keine Kurven, Einmündungen oder Übergänge ab. Straßenrichtung und Kreuzungen also explizit einzeichnen. Kollisionskörper blockieren nicht automatisch die gesamte Kachel; Amélie braucht aber auch neben einem Hindernis Platz für ihre eigene Breite. Die umlaufende Hecke begrenzt beide Welten und wird nicht eingezeichnet. Das Spiel läuft nicht selbstständig um Hindernisse herum.
+`rows` muss nichtleer und rechteckig sein: alle Zeilen gleich lang, keine Leerzeichen und nur die Zeichen der Legende. Das Spiel leitet keine Kurven, Einmündungen oder Übergänge ab. Straßenrichtung und Kreuzungen also explizit einzeichnen. Kollisionskörper blockieren nicht automatisch die gesamte Kachel; Amélie braucht aber auch neben einem Hindernis Platz für ihre eigene Breite. Standardmäßig begrenzt eine umlaufende Hecke die Welt und wird nicht eingezeichnet. `perimeter: 'open'` lässt eine Karte ohne Hecke entstehen. Das Spiel läuft nicht selbstständig um Hindernisse herum.
 
 ## Koordinaten und Grenzen
 
@@ -46,7 +46,7 @@ Beispiel Blumengarten: Spalte 3, Zeile 4 ist die westliche Kreuzung, also `((3 �
 ## Start, Truhe und optionale Objekte
 
 - `name` ist der Anzeigename im Menü. Die stabile ID ist separat der Schlüssel in der Kartenregistrierung.
-- `spawn` und `chest` sind freie Weltkoordinaten `{ x, z }`, keine Rasterzeichen. So lassen sich Objekte zwischen Kachelmitten oder bewusst auf ein Straßenfeld setzen (wie die Truhe der Lichtung). Die Truhe hat einen Collider und ist nur aus der Nähe bedienbar.
+- `spawn` ist eine freie Weltkoordinate `{ x, z }`. `chest` und `house` sind optionale Objektpositionen; das Haus wird aus `assets/blender/world/house.blend` geladen und besitzt einen Collider. `perimeter: 'open'` schaltet die sonst umlaufende Hecke ab.
 - `ground` enthält `grass` für die obere Fläche und `earth` für den sichtbaren Erdsockel, jeweils als Hexfarbe.
 - `plinths` ist optional: kollidierende Würfel mit `{ id, x, z, size, color }`. `id` muss innerhalb dieser Karte eindeutig sein; `size` ist die Kantenlänge in Spieleinheiten.
 - `northMarker` ist optional: Mittelpunkt `{ x, z }` des begehbaren Nordpfeils.
@@ -55,7 +55,7 @@ Start und Objekte mit Abstand zur Hecke und zu anderen Collidern platzieren. Die
 
 ## Dritte Karte anlegen und prüfen
 
-1. Einen neuen Ordner mit einer eindeutigen, stabilen ID wie `obstgarten` anlegen: `src/world/levels/obstgarten/level_map.ts`. Eine bestehende Karte samt ASCII-Legende als Vorlage verwenden. `LevelMap` per `import type { LevelMap } from '../../../types'` importieren und das Objekt als `export const levelMap = { … } satisfies LevelMap` exportieren. Eigenen Anzeigenamen, rechteckige Zeilen, freien Start, erreichbare Truhe und Bodenfarben setzen.
+1. Einen neuen Ordner mit einer eindeutigen, stabilen ID wie `obstgarten` anlegen: `src/world/levels/obstgarten/level_map.ts`. Eine bestehende Karte samt ASCII-Legende als Vorlage verwenden. `LevelMap` per `import type { LevelMap } from '../../../types'` importieren und das Objekt als `export const levelMap = { … } satisfies LevelMap` exportieren. Eigenen Anzeigenamen, rechteckige Zeilen, freien Start und Bodenfarben setzen; Truhe und Haus sind optional.
 2. In [`src/world/levels/index.ts`](../../src/world/levels/index.ts) `import { levelMap as orchard } from './obstgarten/level_map'` ergänzen und `obstgarten: orchard` in `LEVELS` eintragen. Das Menü und die Prüfung gespeicherter IDs verwenden diese Liste; keine zusätzliche Route oder Assetregistrierung anlegen. `clearing` bleibt die Standardkarte. IDs aus Kleinbuchstaben, Ziffern und Bindestrichen wählen, nach Veröffentlichung nicht umbenennen oder für eine andere Welt wiederverwenden: gespeicherte Positionen sind über diese ID zugeordnet. Den Menü-Namen darf man unabhängig davon ändern.
-3. `npm run check` ausführen und mit `npm run dev` im Browser starten. Die neue Karte per Maus/Touch und Tastatur über **Menü → Level auswählen** öffnen. Prüfen, ob Startposition, Grenzen, Straßenanschlüsse und freie Wege passen. Zur Truhe gehen, sie öffnen und die Kollisionen an Hindernissen prüfen.
-4. Zwei Karten verlassen, nachdem Amélie auf jeder an einer anderen gut erkennbaren Stelle stand; zurückwechseln und neu laden. Die Positionen müssen getrennt erhalten bleiben, die Truhe muss wieder geschlossen sein. Eine gespeicherte Position testweise durch eine Karte mit Hindernis an dieser Stelle ungültig machen und den Rückfall zum Start prüfen. Anschließend **Spiel zurücksetzen** wählen: Lichtung und Standardeinstellungen müssen aktiv sein; die übrigen Karten starten beim nächsten Aufruf wieder an ihrem eigenen Startpunkt.
+3. `npm run check` ausführen und mit `npm run dev` im Browser starten. Die neue Karte per Maus/Touch und Tastatur über **Menü → Level auswählen** öffnen. Startposition, Grenzen und freie Wege prüfen; vorhandene Truhen und Hindernisse testen.
+4. Zwei Karten verlassen, nachdem Amélie auf jeder an einer anderen gut erkennbaren Stelle stand; zurückwechseln und neu laden. Die Positionen müssen getrennt erhalten bleiben; vorhandene Truhen müssen wieder geschlossen sein. Eine gespeicherte Position testweise durch eine Karte mit Hindernis an dieser Stelle ungültig machen und den Rückfall zum Start prüfen. Anschließend **Spiel zurücksetzen** wählen: Lichtung und Standardeinstellungen müssen aktiv sein; die übrigen Karten starten beim nächsten Aufruf wieder an ihrem eigenen Startpunkt.

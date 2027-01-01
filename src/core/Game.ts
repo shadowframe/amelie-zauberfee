@@ -13,6 +13,7 @@ import type { PlantModel } from '../entities/PlantModel';
 import type { HedgeModel } from '../entities/HedgeModel';
 import type { RoadModel } from '../entities/RoadModel';
 import type { StoneModel } from '../entities/StoneModel';
+import type { HouseModel } from '../entities/HouseModel';
 import { CharacterAnimator } from '../animation/CharacterAnimator';
 import { TestWorld } from '../world/TestWorld';
 import { CollisionSystem } from '../systems/CollisionSystem';
@@ -55,7 +56,7 @@ export class Game {
  private lastSavedX = NaN; private lastSavedZ = NaN;
  private readonly hudData = { x:0,z:0,speed:0,animation:'Idle',interaction:null as string|null,description:null as string|null };
  constructor(private readonly container:HTMLElement, private readonly model:CharacterModel, private readonly chest:ChestModel,
-  tree:TreeModel, bush:PlantModel, flowerPatch:PlantModel, hedge:HedgeModel, road:RoadModel, stone:StoneModel) {
+  tree:TreeModel, bush:PlantModel, flowerPatch:PlantModel, hedge:HedgeModel, road:RoadModel, stone:StoneModel, house:HouseModel) {
   this.animator = new CharacterAnimator(model);
   let backend: Storage | null = null;
   try { backend = window.localStorage; } catch (error) { console.warn('Lokale Speicherung ist in diesem Browser nicht verfügbar.',error); }
@@ -64,7 +65,7 @@ export class Game {
   this.settings = saved.settings;
   this.level = saved.level;
   this.positions = saved.positions;
-  this.world = new TestWorld(this.scene.scene, chest, tree, bush, flowerPatch, hedge, road, stone, LEVELS[this.level]);
+  this.world = new TestWorld(this.scene.scene, chest, tree, bush, flowerPatch, hedge, road, stone, LEVELS[this.level], house);
   this.collision = new CollisionSystem(this.world.obstacles, this.world.bounds);
   this.movement = new MovementSystem(this.collision);
   this.interactions = new InteractionSystem(this.world.interactables);

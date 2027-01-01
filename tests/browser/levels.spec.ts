@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { snapshot } from '../helpers/gamePage';
 
 const clearing = { id: 'clearing', name: 'Die Lichtung', spawn: { x: 0, z: 2.5 } } as const;
-const garden = { id: 'flower-garden', name: 'Blumengarten', spawn: { x: 0, z: 4.8 } } as const;
+const garden = { id: 'flower-garden', name: 'Blumengarten', spawn: { x: 0, z: 5.2 } } as const;
 const poll = { intervals: [25, 50, 100], timeout: 5000 };
 type Level = typeof clearing | typeof garden;
 
@@ -33,6 +33,9 @@ async function expectLevel(page: Page, level: Level, position: { x: number; z: n
   expect(state.level).toBe(level.id);
   expect(state.x).toBeCloseTo(position.x, 5);
   expect(state.z).toBeCloseTo(position.z, 5);
+  if (level.id === 'flower-garden') {
+    await expect(page.locator('.interaction-description')).toHaveText('Keine Entdeckung in der Nähe.');
+  }
   return state;
 }
 async function walk(page: Page, key: 'd' | 's', axis: 'x' | 'z', past: number) {
@@ -133,11 +136,11 @@ test('Levelwahl: eigene Positionen und gemeinsame Einstellungen über Wechsel un
   await expectLevel(page, garden);
 });
 
-test('Levelwahl: gespeicherte Position in der Lichttruhe fällt auf den Startpunkt zurück', async ({ page }) => {
+test('Levelwahl: gespeicherte Position im Haus fällt auf den Startpunkt zurück', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('amelie-lichtung-v1', JSON.stringify({
     version: 2,
     level: 'flower-garden',
-    positions: { clearing: { x: 1, z: 2 }, 'flower-garden': { x: 0, z: -2.4 } },
+    positions: { clearing: { x: 1, z: 2 }, 'flower-garden': { x: 0, z: 0.3 } },
   })));
   await page.goto('/');
   await expectLevel(page, garden);

@@ -110,6 +110,19 @@
         { "name": "RoadStraight", "parent": "Road" },
         { "name": "RoadCrossing", "parent": "Road" }
       ]
+    },
+    {
+      "id": "house",
+      "category": "world",
+      "source": "assets/blender/world/house.blend",
+      "root": "House",
+      "output": "public/assets/models/house.glb",
+      "texture": "public/assets/textures/house-basecolor.png",
+      "groups": [
+        { "name": "HouseStructure", "parent": "House" },
+        { "name": "RearVeranda", "parent": "House" },
+        { "name": "Site", "parent": "House" }
+      ]
     }
   ]
 }

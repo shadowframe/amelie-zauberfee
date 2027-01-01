@@ -119,7 +119,7 @@ export class HUD {
     if (this.actionButton.getAttribute('aria-label') !== label) this.actionButton.setAttribute('aria-label', label);
     this.setText(this.actionName, 'Erkunden');
     this.setText(this.interactionName, data.interaction ?? 'Auf Entdeckung');
-    this.setText(this.description, data.description ?? 'Geh zur Lichttruhe.');
+    this.setText(this.description, data.description ?? 'Keine Entdeckung in der Nähe.');
     this.root.classList.toggle('has-interaction', nearby);
   }
 
