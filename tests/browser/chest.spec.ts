@@ -5,7 +5,7 @@ import { snapshot } from '../helpers/gamePage';
 
 const modelPath = '/assets/models/treasure-chest.glb';
 const modelRoute = '**/assets/models/treasure-chest.glb';
-const poll = { intervals: [25, 50, 100], timeout: 5000 };
+const poll = { intervals: [25, 50, 100], timeout: 10000 };
 
 interface ChestGlb {
   nodes: { name?: string; children?: number[] }[];

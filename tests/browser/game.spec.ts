@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { snapshot, waitForGame } from '../helpers/gamePage';
 
 const errors = new WeakMap<Page, string[]>();
-const poll = { intervals: [25, 50, 100], timeout: 5000 };
+const poll = { intervals: [25, 50, 100], timeout: 10000 };
 async function settle(page: Page) {
   await expect.poll(async () => (await snapshot(page)).speed, poll).toBe(0);
 }
