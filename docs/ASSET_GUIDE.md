@@ -155,7 +155,7 @@ Der Node-Wrapper prüft Profilform, Pflichtclips, eindeutige Bone-Namen und Root
 
 ### Laufzeitadapter
 
-`CharacterModel.load()` übernimmt `gltf.animations`. Ohne Clips gelten weiterhin sämtliche starren Pivot-Prüfungen. Mit Clips verlangt der Character-Vertrag ein Skin und alle drei exakt benannten Clips; `CharacterAnimator` spielt Idle/Walk in Schleife, Action einmalig, blendet Zustände über den Mixer und kehrt nach Action entsprechend der tatsächlichen Laufgeschwindigkeit zu Idle oder Walk zurück. `reset()` startet Idle neu. Ein GLB mit nur einem Teil der Pflichtclips oder ohne Skin stoppt den Start sichtbar; es gibt keinen stillen Wechsel auf Pivot-Animation. Amélies aktuelle GLB enthält das Skelett und die drei Clips; die Schatztruhe bleibt unverändert starr.
+`CharacterModel.load()` übernimmt `gltf.animations`. Der Character-Vertrag verlangt ein Skin und alle drei exakt benannten Blender-Clips; fehlende Clips oder ein fehlendes Skin verhindern den Spielstart sichtbar. `CharacterAnimator` spielt Idle/Walk in Schleife, Action einmalig, blendet Zustände über den Mixer und kehrt nach Action entsprechend der tatsächlichen Laufgeschwindigkeit zu Idle oder Walk zurück. `reset()` startet Idle neu. Ein GLB mit nur einem Teil der Pflichtclips oder ohne Skin stoppt den Start sichtbar; einen Pivot-Animationsfallback gibt es nicht. Amélies aktuelle GLB enthält das Skelett und die drei Clips; die Schatztruhe bleibt unverändert starr.
 
 `animation.bones` dokumentiert und prüft das Blender-Rig, die glTF-Runtime bindet die Clips über die exportierten Bone-Targets. `AnimationMixer` besitzt keine Simulation: die äußere Character-Root-Position und Heading bleiben wie bisher unter Game/PlayerState-Kontrolle.
 

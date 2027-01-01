@@ -6,7 +6,7 @@ export const CONFIG = {
  input: { holdMs: 200, dragThreshold: 9 },
  world: { minX: -14, maxX: 14, minZ: -14, maxZ: 14 } satisfies Bounds,
  camera: { heightRatio: 0.85, followRate: 6, fov: 45 },
- animation: { actionDuration: 0.65, blendRate: 12 },
+ animation: { blendRate: 12 },
  rendering: { maxDpr: 1.75, maxDelta: 0.05 },
  storageKey: 'amelie-lichtung-v1',
  spawn: { x: 0, z: 2.5 },

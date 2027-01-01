@@ -26,7 +26,8 @@ function skeletalModel(names = ['Idle', 'Walk', 'Action']): CharacterModel {
 }
 
 describe('Skelettbasierte Charakteranimation', () => {
-  it('validiert Skeleton und Pflichtclips und wechselt mit Mixer zwischen Idle, Walk und Action', () => {
+  it('verlangt alle Blender-Clips und wechselt mit Mixer zwischen Idle, Walk und Action', () => {
+    expect(() => skeletalModel([])).toThrow('Skelett-Clip „Idle“ fehlt');
     expect(() => skeletalModel(['Idle', 'Walk'])).toThrow('Skelett-Clip „Action“ fehlt');
 
     const model = skeletalModel();

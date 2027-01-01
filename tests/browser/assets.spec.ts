@@ -10,6 +10,7 @@ const binaryChunkType = 0x004e4942;
 interface GlbDocument {
   nodes: { name?: string }[];
   skins?: { joints: number[] }[];
+  animations?: unknown[];
   meshes: { primitives: { attributes: Record<string, number>; material?: number }[] }[];
   materials: { pbrMetallicRoughness?: { baseColorTexture?: { index: number } } }[];
   textures: { source?: number }[];
@@ -30,12 +31,9 @@ function readGlb(bytes: Buffer): { json: GlbDocument; tail: Buffer } {
   };
 }
 
-function withoutRightArm(bytes: Buffer): Buffer {
+function rewriteGlb(bytes: Buffer, update: (json: GlbDocument) => void): Buffer {
   const { json, tail } = readGlb(bytes);
-  const joints = new Set(json.skins?.flatMap(skin => skin.joints));
-  const arm = json.nodes.find((node, index) => node.name === 'RightArm' && !joints.has(index));
-  if (!arm) throw new Error('Die echte Chibi-GLB muss den Pivot RightArm enthalten.');
-  arm.name = 'MissingRightArm';
+  update(json);
   const encoded = Buffer.from(JSON.stringify(json), 'utf8');
   const jsonChunk = Buffer.alloc(8 + Math.ceil(encoded.length / 4) * 4, 0x20);
   jsonChunk.writeUInt32LE(jsonChunk.length - 8, 0);
@@ -44,6 +42,23 @@ function withoutRightArm(bytes: Buffer): Buffer {
   const header = Buffer.from(bytes.subarray(0, 12));
   header.writeUInt32LE(header.length + jsonChunk.length + tail.length, 8);
   return Buffer.concat([header, jsonChunk, tail]);
+}
+
+function withoutRightArm(bytes: Buffer): Buffer {
+  let found = false;
+  const result = rewriteGlb(bytes, json => {
+    const joints = new Set(json.skins?.flatMap(skin => skin.joints));
+    const arm = json.nodes.find((node, index) => node.name === 'RightArm' && !joints.has(index));
+    if (!arm) return;
+    arm.name = 'MissingRightArm';
+    found = true;
+  });
+  if (!found) throw new Error('Die echte Chibi-GLB muss den Pivot RightArm enthalten.');
+  return result;
+}
+
+function withoutAnimations(bytes: Buffer): Buffer {
+  return rewriteGlb(bytes, json => { json.animations = []; });
 }
 
 async function expectNoGame(page: Page): Promise<void> {
@@ -129,6 +144,22 @@ test('fehlende GLB zeigt einen Chibi-Fehler statt einer spielbaren Ersatzfigur',
   await page.route(modelRoute, route => route.fulfill({
     status: 404, contentType: 'text/plain', body: 'Chibi nicht gefunden',
   }));
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Chibi');
+  await expectNoGame(page);
+});
+
+test('fehlende Blender-Clips verhindern den Spielstart sichtbar', async ({ page }) => {
+  await page.route(modelRoute, async route => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.fulfill({
+      status: 200,
+      contentType: 'model/gltf-binary',
+      body: withoutAnimations(await response.body()),
+    });
+  });
   await page.goto('/');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Chibi');

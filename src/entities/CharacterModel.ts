@@ -9,11 +9,9 @@ export class CharacterModel {
   readonly rightArm: Object3D;
   readonly leftLeg: Object3D;
   readonly rightLeg: Object3D;
-  readonly skeletal: boolean;
 
-  constructor(readonly root: Group, readonly clips: AnimationClip[] = []) {
+  constructor(readonly root: Group, readonly clips: AnimationClip[]) {
     try {
-      this.skeletal = clips.length > 0;
       this.body = this.pivot('Body');
       this.leftArm = this.pivot('LeftArm');
       this.rightArm = this.pivot('RightArm');
@@ -24,18 +22,16 @@ export class CharacterModel {
           throw new Error(`Chibi-Asset: ${limb.name} muss direkt unter Body liegen.`);
         }
       }
-      if (this.skeletal) {
-        const names = new Set(clips.map(clip => clip.name));
-        if (names.size !== clips.length) throw new Error('Chibi-Asset: Animationsclip-Namen müssen eindeutig sein.');
-        for (const name of ['Idle', 'Walk', 'Action']) {
-          if (!names.has(name)) throw new Error(`Chibi-Asset: Der Skelett-Clip „${name}“ fehlt.`);
-        }
-        let hasSkeleton = false;
-        root.traverse(object => {
-          if (object instanceof SkinnedMesh && object.skeleton.bones.length > 0) hasSkeleton = true;
-        });
-        if (!hasSkeleton) throw new Error('Chibi-Asset: Animationsclips benötigen mindestens ein Skin mit Skelett.');
+      const names = new Set(clips.map(clip => clip.name));
+      if (names.size !== clips.length) throw new Error('Chibi-Asset: Animationsclip-Namen müssen eindeutig sein.');
+      for (const name of ['Idle', 'Walk', 'Action']) {
+        if (!names.has(name)) throw new Error(`Chibi-Asset: Der Skelett-Clip „${name}“ fehlt.`);
       }
+      let hasSkeleton = false;
+      root.traverse(object => {
+        if (object instanceof SkinnedMesh && object.skeleton.bones.length > 0) hasSkeleton = true;
+      });
+      if (!hasSkeleton) throw new Error('Chibi-Asset: Animationsclips benötigen mindestens ein Skin mit Skelett.');
       root.traverse(object => {
         if (object instanceof Mesh) {
           object.castShadow = true;
