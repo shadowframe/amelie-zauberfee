@@ -46,8 +46,9 @@ def load_catalog():
         if Path(asset['source']).parent != Path('assets/blender') / asset['category']:
             raise ValueError(f'{asset_id}: source must be in assets/blender/{asset["category"]}/.')
         groups = asset.get('groups')
-        if not isinstance(groups, list) or not groups:
-            raise ValueError(f'{asset_id}: groups must be a nonempty array.')
+        skeletal = isinstance(asset.get('animation'), dict) and asset['animation'].get('profile') == 'skeletal'
+        if not isinstance(groups, list) or (not groups and not skeletal):
+            raise ValueError(f'{asset_id}: groups must be a nonempty array for rigid assets; skeletal assets may use an empty array.')
         parents = {}
         for group in groups:
             if not isinstance(group, dict) or any(not isinstance(group.get(key), str) or not group[key].strip() for key in ('name', 'parent')):
@@ -63,8 +64,33 @@ def load_catalog():
                     raise ValueError(f'{asset_id}: invalid group hierarchy at {name}.')
                 ancestors.add(parent)
                 parent = parents[parent]
+        animation = asset.get('animation')
+        if animation is not None:
+            if (not isinstance(animation, dict) or animation.get('profile') != 'skeletal' or
+                    not isinstance(animation.get('armature'), str) or not animation['armature'].strip() or
+                    not isinstance(animation.get('rootBone'), str) or not animation['rootBone'].strip() or
+                    animation.get('rootMotion') != 'in-place'):
+                raise ValueError(f'{asset_id}: animation must declare a skeletal armature, root bone, and in-place root motion.')
+            bones = animation.get('bones')
+            clips = animation.get('clips')
+            if (not isinstance(bones, list) or not bones or any(not isinstance(bone, str) or not bone.strip() for bone in bones) or
+                    len(set(bones)) != len(bones) or animation['rootBone'] not in bones):
+                raise ValueError(f'{asset_id}: animation.bones must contain unique names including rootBone.')
+            if not isinstance(clips, dict) or clips != {'Idle': 'Idle', 'Walk': 'Walk', 'Action': 'Action'}:
+                raise ValueError(f'{asset_id}: animation.clips must map Idle, Walk, and Action to actions with the same names.')
         assets[asset_id] = asset
     return assets
+
+
+def _action_fcurves(action):
+    if hasattr(action, 'fcurves'):
+        return list(action.fcurves)
+    curves = []
+    for layer in action.layers:
+        for strip in layer.strips:
+            for channelbag in strip.channelbags:
+                curves.extend(channelbag.fcurves)
+    return curves
 
 
 def _base_color_image(material):
@@ -121,18 +147,56 @@ def export_asset(asset_id, output=None, texture=None):
         raise ValueError(f'{asset_id}: current scene must contain the unparented root empty {asset["root"]}.')
     sources = [root, *root.children_recursive]
     groups = {group['name']: source_scene.objects.get(group['name']) for group in asset['groups']}
+    animation = asset.get('animation')
+    armature = None
+    if animation is not None:
+        armature = source_scene.objects.get(animation['armature'])
+        if armature is None or armature.type != 'ARMATURE' or armature not in sources:
+            raise ValueError(f'{asset_id}: expected configured armature {animation["armature"]} below the asset root.')
+        bone_names = {bone.name for bone in armature.data.bones}
+        missing_bones = set(animation['bones']) - bone_names
+        if missing_bones:
+            raise ValueError(f'{asset_id}: missing configured bones: {", ".join(sorted(missing_bones))}.')
+        if animation['rootBone'] not in bone_names:
+            raise ValueError(f'{asset_id}: root bone {animation["rootBone"]} is missing.')
+        for state, action_name in animation['clips'].items():
+            action = bpy.data.actions.get(action_name)
+            if action is None:
+                raise ValueError(f'{asset_id}: missing {state} action {action_name}.')
+            curves = _action_fcurves(action)
+            if action.frame_range[1] <= action.frame_range[0] or not any(curve.data_path.startswith('pose.bones[') for curve in curves):
+                raise ValueError(f'{asset_id}: {action_name} must contain a timed pose-bone animation.')
+            root_path = f'pose.bones["{animation["rootBone"]}"].location'
+            for curve in curves:
+                values = [point.co.y for point in curve.keyframe_points]
+                if curve.data_path in (root_path, 'location') and values and max(values) - min(values) > 1e-6:
+                    raise ValueError(f'{asset_id}: {action_name} animates the armature/root-bone location; clips must be in-place.')
+    elif any(obj.type == 'ARMATURE' for obj in sources):
+        raise ValueError(f'{asset_id}: armatures require an explicit skeletal animation profile.')
     for group in asset['groups']:
         pivot = groups[group['name']]
         parent = root if group['parent'] == root.name else groups[group['parent']]
         if pivot is None or pivot.type != 'EMPTY' or pivot not in sources or pivot.parent != parent:
             raise ValueError(f'{asset_id}: expected empty {group["name"]} directly under {group["parent"]}.')
     meshes = [obj for obj in sources if obj.type == 'MESH']
-    if any(obj != root and obj not in groups.values() and obj.type != 'MESH' for obj in sources):
-        raise ValueError(f'{asset_id}: root descendants must be configured group empties or meshes.')
-    if not meshes or any(obj.parent not in groups.values() for obj in meshes):
-        raise ValueError(f'{asset_id}: every mesh must belong directly to a configured group.')
-    if any(not any(obj.parent == pivot for obj in meshes) for pivot in groups.values()):
-        raise ValueError(f'{asset_id}: every group must contain at least one editable mesh.')
+    allowed_armature = animation is not None and source_scene.objects.get(animation['armature'])
+    if any(obj != root and obj not in groups.values() and obj.type != 'MESH' and obj != allowed_armature for obj in sources):
+        raise ValueError(f'{asset_id}: root descendants must be configured group empties, meshes, or the configured armature.')
+    if not meshes or (animation is None and any(obj.parent not in groups.values() for obj in meshes)):
+        raise ValueError(f'{asset_id}: every rigid mesh must belong directly to a configured group.')
+    if animation is not None and any(obj.parent != armature for obj in meshes):
+        raise ValueError(f'{asset_id}: skeletal meshes must be direct children of the configured armature.')
+    if animation is None and any(not any(obj.parent == pivot for obj in meshes) for pivot in groups.values()):
+        raise ValueError(f'{asset_id}: every rigid group must contain at least one editable mesh.')
+    if animation is not None:
+        skinned = [obj for obj in meshes if any(modifier.type == 'ARMATURE' and modifier.object == armature for modifier in obj.modifiers)]
+        if not skinned:
+            raise ValueError(f'{asset_id}: skeletal profile needs a mesh with an Armature modifier targeting {armature.name}.')
+        available_groups = {group.name for obj in skinned for group in obj.vertex_groups}
+        if not set(animation['bones']).issubset(available_groups):
+            raise ValueError(f'{asset_id}: configured bones need matching vertex groups on the skinned meshes.')
+        if any(modifier.type != 'ARMATURE' or modifier.object != armature for obj in meshes for modifier in obj.modifiers):
+            raise ValueError(f'{asset_id}: meshes may only use the configured Armature modifier.')
 
     source_names = {obj: obj.name for obj in sources}
     selection = list(bpy.context.selected_objects)
@@ -154,15 +218,20 @@ def export_asset(asset_id, output=None, texture=None):
             export_scene.collection.objects.link(copy)
             copies[obj] = copy
             if obj.type == 'MESH':
-                evaluated = obj.evaluated_get(depsgraph)
-                copy.data = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=depsgraph)
-                copied_mesh_names.append(copy.data.name)
-                copy.modifiers.clear()
+                if animation is not None:
+                    copy.data = obj.data.copy()
+                    copied_mesh_names.append(copy.data.name)
+                else:
+                    evaluated = obj.evaluated_get(depsgraph)
+                    copy.data = bpy.data.meshes.new_from_object(evaluated, preserve_all_data_layers=True, depsgraph=depsgraph)
+                    copied_mesh_names.append(copy.data.name)
+                    copy.modifiers.clear()
                 if not copy.data.uv_layers or copy.data.uv_layers.active is None or not copy.data.polygons:
                     raise ValueError(f'{obj.name}: evaluated mesh needs faces and an active UV map.')
                 # Evaluated materials are read-only depsgraph IDs. Copy and
                 # temporarily rename their original editable datablocks instead.
-                slots = [slot.material.original if slot.material else None for slot in evaluated.material_slots]
+                material_slots = evaluated.material_slots if animation is None else obj.material_slots
+                slots = [slot.material.original if slot.material else None for slot in material_slots]
                 if not slots or None in slots or any(face.material_index >= len(slots) for face in copy.data.polygons):
                     raise ValueError(f'{obj.name}: every face needs a valid material slot.')
                 copy.data.materials.clear()
@@ -173,7 +242,8 @@ def export_asset(asset_id, output=None, texture=None):
                         material_names[material] = material.name
                     copy.data.materials.append(materials[material])
                     copy.material_slots[index].material = materials[material]
-            copy.animation_data_clear()
+            if animation is None or obj != armature:
+                copy.animation_data_clear()
             copy.hide_viewport = False
             copy.hide_render = False
         images = {_base_color_image(material) for material in materials}
@@ -199,6 +269,10 @@ def export_asset(asset_id, output=None, texture=None):
             copy.parent = copies.get(obj.parent)
             copy.matrix_parent_inverse = obj.matrix_parent_inverse.copy()
             copy.matrix_basis = obj.matrix_basis.copy()
+            if animation is not None and obj.type == 'MESH':
+                for modifier in copy.modifiers:
+                    if modifier.type == 'ARMATURE' and modifier.object == armature:
+                        modifier.object = copies[armature]
         # glTF uses datablock names. Free them only while exporting copies.
         for obj in sources:
             obj.name = '__asset_source_' + source_names[obj]
@@ -209,21 +283,24 @@ def export_asset(asset_id, output=None, texture=None):
         for material, copy in materials.items():
             copy.name = material_names[material]
         bpy.context.window.scene = export_scene
-        for name, pivot in groups.items():
-            children = [copies[obj] for obj in meshes if obj.parent == pivot]
-            bpy.ops.object.select_all(action='DESELECT')
-            for child in children:
-                child.select_set(True)
-            bpy.context.view_layer.objects.active = children[0]
-            if len(children) > 1:
-                bpy.ops.object.join()
-            children[0].name = name + 'Mesh'
+        if animation is None:
+            for name, pivot in groups.items():
+                children = [copies[obj] for obj in meshes if obj.parent == pivot]
+                bpy.ops.object.select_all(action='DESELECT')
+                for child in children:
+                    child.select_set(True)
+                bpy.context.view_layer.objects.active = children[0]
+                if len(children) > 1:
+                    bpy.ops.object.join()
+                children[0].name = name + 'Mesh'
         bpy.ops.object.select_all(action='SELECT')
         bpy.ops.export_scene.gltf(
             filepath=str(output), export_format='GLB', use_selection=True, use_active_scene=True,
-            export_yup=True, export_animations=False, export_cameras=False,
-            export_lights=False, export_materials='EXPORT', export_image_format='AUTO',
-            export_texcoords=True, export_normals=True, export_extras=False, export_apply=False)
+            export_yup=True, export_animations=animation is not None, export_skins=animation is not None,
+            export_animation_mode='ACTIONS' if animation is not None else 'ACTIVE_ACTIONS',
+            export_rest_position_armature=True, export_cameras=False, export_lights=False,
+            export_materials='EXPORT', export_image_format='AUTO', export_texcoords=True,
+            export_normals=True, export_extras=False, export_apply=False)
     finally:
         bpy.context.window.scene = source_scene
         if export_scene is not None:

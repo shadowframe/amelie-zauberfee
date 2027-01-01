@@ -34,8 +34,9 @@ function loadCatalog() {
     if (dirname(normalize(asset.source)) !== ['assets', 'blender', asset.category].join(sep)) {
       throw new Error(`${asset.id}: source must be in assets/blender/${asset.category}/.`);
     }
-    if (!Array.isArray(asset.groups) || !asset.groups.length) {
-      throw new Error(`${asset.id}: groups must be a nonempty array.`);
+    const skeletal = asset.animation?.profile === 'skeletal';
+    if (!Array.isArray(asset.groups) || (!asset.groups.length && !skeletal)) {
+      throw new Error(`${asset.id}: groups must be a nonempty array for rigid assets; skeletal assets may use an empty array.`);
     }
     const parents = new Map();
     for (const group of asset.groups) {
@@ -56,6 +57,20 @@ function loadCatalog() {
         }
         ancestors.add(parent);
         parent = parents.get(parent);
+      }
+    }
+    if (asset.animation !== undefined) {
+      const animation = asset.animation;
+      if (!animation || animation.profile !== 'skeletal' || typeof animation.armature !== 'string' || !animation.armature.trim() ||
+        typeof animation.rootBone !== 'string' || !animation.rootBone.trim() || animation.rootMotion !== 'in-place' ||
+        !Array.isArray(animation.bones) || !animation.bones.length || animation.bones.some((bone) => typeof bone !== 'string' || !bone.trim()) ||
+        new Set(animation.bones).size !== animation.bones.length ||
+        !animation.clips || ['Idle', 'Walk', 'Action'].some((state) => typeof animation.clips[state] !== 'string' || !animation.clips[state].trim()) ||
+        ['Idle', 'Walk', 'Action'].some((state) => animation.clips[state] !== state) || Object.keys(animation.clips).length !== 3) {
+        throw new Error(`${asset.id}: animation must define a skeletal armature, unique bones, Idle/Walk/Action clips, and in-place root motion.`);
+      }
+      if (!animation.bones.includes(animation.rootBone)) {
+        throw new Error(`${asset.id}: animation.rootBone must be included in animation.bones.`);
       }
     }
     assets.set(asset.id, asset);

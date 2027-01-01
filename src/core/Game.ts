@@ -131,6 +131,6 @@ export class Game {
  }
  dispose():void {
   this.save();this.loop.stop();this.abort.abort();this.resizeObserver.disconnect();this.input.dispose();this.hud.dispose();this.menu.dispose();this.events.clear();
-  this.scene.scene.remove(this.model.root);this.model.dispose();this.world.dispose();this.scene.dispose();this.renderer.dispose();
+  this.animator.dispose();this.scene.scene.remove(this.model.root);this.model.dispose();this.world.dispose();this.scene.dispose();this.renderer.dispose();
  }
 }

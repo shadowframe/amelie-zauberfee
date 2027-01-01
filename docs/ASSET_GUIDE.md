@@ -34,9 +34,9 @@ BLENDER_BIN=/pfad/zu/blender npm run assets:export
 
 `scripts/export-assets.mjs` prüft Katalogversion, eindeutige IDs, Kategorien, Pfade, Gruppenhierarchie und vorhandene Quelldateien. Für den eigentlichen Export startet es lokalen Blender im Hintergrund mit Factory-Startup und der registrierten Quelle; die offene Blender-Arbeitsszene wird nicht verändert. `BLENDER_BIN` überschreibt den Programmpfad. `scripts/export_assets.py` prüft die aktuelle Szene: benannte Root-/Gruppen-Empties mit passender Hierarchie, nichtleere Gruppen, direkt zugeordnete Meshes, UVs, Materialbelegung und einen gemeinsamen bearbeitbaren PNG-Atlas.
 
-**Heute unterstützt:** starre Gruppen, zusammengefasste Laufzeitmeshes und genau ein PNG-Atlas pro Asset. Mehrere Materialien sind möglich: Die Truhe trennt `ChestShell` von Messingbeschlägen und weiteren Flächen. Die Atlastextur führt direkt zur Base Color oder wird mit einer konstanten Farbe multipliziert: dafür einen modernen **Mix**-Node im Modus **Color / Multiply**, Faktor 1 und ohne Ergebnis-Clamping verwenden. Der ältere **MixRGB**-Node wird abgelehnt, weil Blender 5.3 dessen Farbfaktor beim glTF-Export verlieren kann. Chibi bleibt bei fünf Meshes und einem Material. Der Export erzeugt keine Armature, Animationsclips, Collider oder Spielregeln und speichert die Quelle nicht neu.
+**Unterstützte Profile:** starre Gruppen (Standard) sowie das optionale Profil `animation.profile: "skeletal"`. Starre Gruppen werden wie bisher zu Laufzeitmeshes zusammengefasst. Das Skelettprofil erhält Armature, Skins und die drei benannten Aktionen `Idle`, `Walk` und `Action`; es exportiert sie als glTF-Animationen und lässt die Meshes getrennt, damit Vertexgewichte und Armature-Modifier erhalten bleiben. Beide Profile verwenden genau einen PNG-Atlas pro Asset; mehrere Materialien sind möglich. Die Truhe trennt `ChestShell` von Messingbeschlägen. Die Atlastextur führt direkt zur Base Color oder wird mit einer konstanten Farbe multipliziert: dafür einen modernen **Mix**-Node im Modus **Color / Multiply**, Faktor 1 und ohne Ergebnis-Clamping verwenden. Der ältere **MixRGB**-Node wird abgelehnt, weil Blender 5.3 dessen Farbfaktor beim glTF-Export verlieren kann. Die aktuelle Chibi-Quelle bleibt beim starren Profil mit fünf Laufzeitmeshes und einem Material. Der Export speichert die Quelle nicht neu und erzeugt keine Collider oder Spielregeln.
 
-`--list` prüft den Katalog, **nicht** Blender-Geometrie oder Bilder; diese Prüfung erfolgt beim Export. Ein allgemeiner CI-`--check`, Assetbudgets, Texturkompression, inkrementelles Caching und Skelettprofile sind **nicht implementiert**. Vorschläge dafür stehen unten.
+`--list` prüft den Katalog, **nicht** Blender-Geometrie, Action-Kurven oder Bilder; diese Prüfung erfolgt beim Export. Assetbudgets, Texturkompression und inkrementelles Caching sind nicht implementiert.
 
 `npm run build` führt **keinen** Blender-Export aus. Das eingecheckte Spiel kann ohne Blender gestartet, getestet und gebaut werden. Änderungen an Quellen müssen dagegen ausdrücklich vor dem Build exportiert werden.
 
@@ -74,7 +74,7 @@ Blender verwendet +Z oben und -Y vorne. Aus Spielkoordinaten wird `(x, y, z) →
 
 `AmelieChibi` enthält `Body`; darunter liegen die vier Empties `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg`. Namen, Hierarchie, Ursprünge und Ruhepose erhalten. Das Root behält seine Skalierung 0,92; `Body` liegt in Spielkoordinaten lokal bei Y=1,05, in Blender entsprechend bei Z=1,05. Die Füße stehen in Ruhe am Boden.
 
-CharacterAnimator bewegt diese lokalen X-/Z-Achsen für Idle, Walk und Action. Root-Position und Heading kommen aus PlayerState; Mesh, Pivot-Animation und Collider bleiben von der Bewegungssimulation getrennt. Armature, AnimationMixer und exportierte Clips sind dafür nicht erforderlich; keine zusätzliche Root-Motion anwenden.
+Im unveränderten starren Profil bewegt `CharacterAnimator` diese lokalen X-/Z-Achsen für Idle, Walk und Action. Root-Position und Heading kommen aus PlayerState; Mesh, Pivot-Animation und Collider bleiben von der Bewegungssimulation getrennt. Das optionale Skelettprofil verwendet stattdessen den Three.js-`AnimationMixer`; siehe den folgenden Abschnitt. Beide Profile verbieten Root-Motion, damit die Simulationsposition allein aus PlayerState kommt.
 
 ### Schatztruhe
 
@@ -92,6 +92,63 @@ Ein fehlendes, beschädigtes oder vertragswidriges Modell zeigt einen sichtbaren
 
 `tests/unit/chest.test.ts` verwendet echte GLB-Geometrie für Grenzen, Scharnier, Öffnen/Schließen bei 30/120 Hz, Reset, getrennte Materialfarben und fehlenden Deckel. Der Node-Helfer entfernt ausschließlich Base-Color-Texturverweise beim Parsen; echte PNG-Dekodierung wird im Browser geprüft. `tests/browser/assets.spec.ts` und `tests/browser/chest.spec.ts` verwenden den echten GLTFLoader samt eingebetteten Bildern. Sie prüfen verzögertes Laden, HTTP-Fehler, Pivot-Verträge und Startbereitschaft; E und Action-Button müssen den tatsächlichen Truhenzustand ändern. `window.__game.snapshot().chest` liefert im Entwicklungsmodus `{ open, lidAngle }`, keine separate Testanimation.
 
+## Optionales Skelett- und Clipprofil
+
+Das Profil ist ausdrücklich opt-in und ersetzt den bestehenden Vertrag nicht. `amelie-chibi.blend` und `treasure-chest.blend` bleiben unverändert starre Assets. Die aktuelle Chibi-Quelle hat keine Armature und keine Aktionen; sie wird weiterhin mit dem Standardprofil exportiert und verwendet den vorhandenen Pivot-Animator. Das Skelettprofil kann für eine getrennt geriggte Chibi-Quelle oder ein anderes Charakterasset verwendet werden. Die Runtime akzeptiert es nur, wenn der GLB mindestens ein `SkinnedMesh` und alle drei Clips `Idle`, `Walk`, `Action` enthält.
+
+### 1. Rig und Aktionen in Blender vorbereiten
+
+- Root-Empty beibehalten. Das Armature-Objekt mit dem in `animation.armature` genannten Namen muss unter dem Asset-Root liegen; jedes skinned Mesh ist ein direktes Kind der Armature, behält UVs/Materialien und bekommt einen Armature-Modifier, der genau auf diese Armature zeigt. Der direkte Parent ist wichtig für den Blender-glTF-Exporter.
+- Bones eindeutig benennen. In `animation.bones` alle Bones aufführen, die zum Skelettvertrag gehören; jeder dieser Namen muss als Vertex Group auf mindestens einem skinned Mesh vorkommen. `animation.rootBone` muss sowohl in der Bone-Liste als auch im Armature-Datablock vorhanden sein.
+- Gewichtung vor dem Export in Ruhepose prüfen. Meshes des Skelettprofils dürfen nur den konfigurierten Armature-Modifier verwenden; zusätzliche Modifier sind absichtlich abgelehnt, damit der Export Skin-Daten nicht versehentlich anwendet oder verliert.
+- Drei Blender-Aktionen mit exakt den Namen `Idle`, `Walk` und `Action` anlegen und der Armature zuweisen. `Idle` und `Walk` sind wiederholbare In-Place-Clips; `Action` wird einmal abgespielt und kann währenddessen nicht erneut ausgelöst werden. Clips sollen eine positive Dauer besitzen und dieselbe Ruhepose als Basis verwenden.
+- `rootMotion: "in-place"` ist verbindlich: Armature-Objekt und `rootBone` dürfen in den drei Aktionen keine animierte Ortsänderung haben. Bewegung und Heading bleiben in PlayerState / CharacterModel-Root; keine Root-Motion oder zusätzliche Laufbewegung aus dem Clip exportieren.
+- Ruhepose und Bone-Namen nach dem Export nicht stillschweigend ändern. `export_rest_position_armature` exportiert die Armature mit ihrer Ruhepose als Restpose.
+
+### 2. Profil im gemeinsamen Katalog aktivieren
+
+Eintrag ergänzen oder separat für eine geriggte Quelle anlegen; nicht `animation` an die bestehende ungeriggte Chibi-Quelle hängen. Beispiel für einen Asset-Eintrag (Platzhalter-Namen durch echte Blender-Namen ersetzen):
+
+```json
+{
+  "id": "amelie-skeletal",
+  "category": "characters",
+  "source": "assets/blender/characters/amelie-skeletal.blend",
+  "root": "AmelieChibi",
+  "output": "public/assets/models/amelie-skeletal.glb",
+  "texture": "public/assets/textures/amelie-skeletal-basecolor.png",
+  "groups": [],
+  "animation": {
+    "profile": "skeletal",
+    "armature": "AmelieRig",
+    "rootBone": "Root",
+    "bones": ["Root", "Hips", "Spine", "Head", "Arm.L", "Arm.R", "Leg.L", "Leg.R"],
+    "clips": { "Idle": "Idle", "Walk": "Walk", "Action": "Action" },
+    "rootMotion": "in-place"
+  }
+}
+```
+
+`groups` bleibt als Feld erforderlich: im starren Profil enthält es die Mesh-Gruppen, im Skelettprofil ist `groups: []` zulässig und empfohlen, weil die Armature die Meshes direkt besitzt. Der Katalogeintrag ist kein Blender-Rig-Generator und aktiviert nicht automatisch das Asset im Spiel.
+
+### 3. Exportieren und prüfen
+
+```bash
+npm run assets:export -- --asset amelie-skeletal
+npm run assets:export -- --list
+npm run check
+npm run test
+npm run build
+```
+
+Der Node-Wrapper prüft Profilform, Pflichtclips, eindeutige Bone-Namen und Root-Motion-Modus. Blender prüft Root/Armature, Bone- und Vertex-Group-Namen, alle drei Actions und Root-Bone-Translation; danach exportiert glTF Armature, Skins und Actions im GLB. Bei Fehlern vor dem Export eine Meldung mit Asset und Vertrag erhalten; die `.blend` wird vom Script nicht gespeichert. `--list` prüft nur den Katalog und ersetzt den Export nicht.
+
+### Laufzeitadapter
+
+`CharacterModel.load()` übernimmt `gltf.animations`. Ohne Clips gelten weiterhin sämtliche starren Pivot-Prüfungen. Mit Clips verlangt der Character-Vertrag ein Skin und alle drei exakt benannten Clips; `CharacterAnimator` spielt Idle/Walk in Schleife, Action einmalig, blendet Zustände über den Mixer und kehrt nach Action entsprechend der tatsächlichen Laufgeschwindigkeit zu Idle oder Walk zurück. `reset()` startet Idle neu. Ein GLB mit nur einem Teil der Pflichtclips oder ohne Skin stoppt den Start sichtbar; es gibt keinen stillen Wechsel auf Pivot-Animation. Die bestehenden Chibi-/Truhen-GLBs ändern sich durch die Profilimplementierung nicht.
+
+`animation.bones` dokumentiert und prüft das Blender-Rig, die glTF-Runtime bindet die Clips über die exportierten Bone-Targets. `AnimationMixer` besitzt keine Simulation: die äußere Character-Root-Position und Heading bleiben wie bisher unter Game/PlayerState-Kontrolle.
+
 ## Konkrete Vorschläge für spätere Exportarbeit
 
 Die folgenden Schritte sind **Vorschläge**, keine vorhandenen Optionen oder zugesagten Budgets:
@@ -102,7 +159,7 @@ Die folgenden Schritte sind **Vorschläge**, keine vorhandenen Optionen oder zug
 | Texturkompression | Erst bei gemessenem Download-/GPU-Speicherbedarf KTX2/Basis als getrennten Laufzeit-Schritt erzeugen; editierbare PNGs behalten, Decoder selbst hosten und Farbdarstellung auf Mobilgeräten vergleichen. |
 | Inkrementeller Export | Hash aus `.blend`, Katalogeintrag, Exportscript und Blender-Version bilden; Ausgaben nur bei unverändertem Schlüssel und vorhandenen Dateien überspringen. Externe Eingaben gegebenenfalls ebenfalls hashen. |
 | Statische Weltkollektionen | Eigenes Exportprofil für ausgewählte Blender-Collections und räumliche Gruppen einführen; Instancing/Culling berücksichtigen und Collider als getrennte, einfache Daten definieren, nicht aus visuellen Dreiecken ableiten. |
-| Skelett und Animationsclips | Eigenes Profil mit Bone-/Clip-Namen, Ruhepose, Root-Motion-Regel und Laufzeit-AnimationMixer-Adapter ergänzen; den bestehenden starren Chibi-/Truhenvertrag nicht stillschweigend ersetzen. |
+| Asset-spezifische Laufzeitintegration | Neue Katalogeinträge benötigen weiterhin eine explizite URL, einen passenden Model-Adapter und echte Assettests; der Export allein registriert kein Asset im Spiel. |
 
 Das aktuelle Projekt bleibt ein kleiner gemeinsamer Export für zwei Assets, keine allgemeine Asset-Engine. Neue Katalogeinträge allein erzeugen noch keine Laufzeitintegration oder Interaktion. Vor zusätzlichen Kompressions-/Geometrie-Decodern erst auf realen iOS-/Android-Geräten messen; das DPR-Limit ersetzt keine Assetbudgets. Fremde Assets nur mit geklärter Herkunft und Lizenz ergänzen.
 
