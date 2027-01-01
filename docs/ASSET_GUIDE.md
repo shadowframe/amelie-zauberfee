@@ -74,7 +74,7 @@ Blender verwendet +Z oben und -Y vorne. Aus Spielkoordinaten wird `(x, y, z) →
 
 `AmelieChibi` enthält `Body`; darunter liegen die vier Empties `LeftArm`, `RightArm`, `LeftLeg`, `RightLeg`. Namen, Hierarchie, Ursprünge und Ruhepose erhalten. Das Root behält seine Skalierung 0,92; `Body` liegt in Spielkoordinaten lokal bei Y=1,05, in Blender entsprechend bei Z=1,05. Die Füße stehen in Ruhe am Boden.
 
-Im unveränderten starren Profil bewegt `CharacterAnimator` diese lokalen X-/Z-Achsen für Idle, Walk und Action. Root-Position und Heading kommen aus PlayerState; Mesh, Pivot-Animation und Collider bleiben von der Bewegungssimulation getrennt. Das optionale Skelettprofil verwendet stattdessen den Three.js-`AnimationMixer`; siehe den folgenden Abschnitt. Beide Profile verbieten Root-Motion, damit die Simulationsposition allein aus PlayerState kommt.
+Die Pivot-Empties bewahren die Gelenkpositionen des starren Modells als Assetvertrag. Für Amélie sind die Blender-Clips `Idle`, `Walk` und `Action` verbindlich; `CharacterAnimator` spielt sie mit dem Three.js-`AnimationMixer`. Root-Position und Heading kommen aus PlayerState, die Clips bleiben In-Place. Mesh, Animation und Collider bleiben von der Bewegungssimulation getrennt.
 
 ### Schatztruhe
 
