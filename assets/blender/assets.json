@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "amelie-chibi",
+      "category": "characters",
+      "source": "assets/blender/characters/amelie-chibi.blend",
+      "root": "AmelieChibi",
+      "output": "public/assets/models/amelie-chibi.glb",
+      "texture": "public/assets/textures/amelie-chibi-basecolor.png",
+      "groups": [
+        { "name": "Body", "parent": "AmelieChibi" },
+        { "name": "LeftArm", "parent": "Body" },
+        { "name": "RightArm", "parent": "Body" },
+        { "name": "LeftLeg", "parent": "Body" },
+        { "name": "RightLeg", "parent": "Body" }
+      ]
+    },
+    {
+      "id": "treasure-chest",
+      "category": "items",
+      "source": "assets/blender/items/treasure-chest.blend",
+      "root": "TreasureChest",
+      "output": "public/assets/models/treasure-chest.glb",
+      "texture": "public/assets/textures/treasure-chest-basecolor.png",
+      "groups": [
+        { "name": "ChestBody", "parent": "TreasureChest" },
+        { "name": "Lid", "parent": "TreasureChest" }
+      ]
+    }
+  ]
+}
