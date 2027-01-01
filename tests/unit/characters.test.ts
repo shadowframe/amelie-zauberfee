@@ -6,6 +6,8 @@ import { loadCharacter } from '../helpers/loadCharacter';
 describe('Texturiertes Chibi-Asset', () => {
   it('bewahrt Form, Größe, Bodenkontakt und Pivots der bisherigen Figur', async () => {
     const model = await loadCharacter();
+    expect(model.skeletal).toBe(true);
+    expect(model.clips.map(clip => clip.name).sort()).toEqual(['Action', 'Idle', 'Walk']);
     const bounds = new Box3().setFromObject(model.root);
     for (const [actual, expected] of [
       [bounds.min.x, -0.5382], [bounds.min.y, 0], [bounds.min.z, -0.4278],
@@ -28,7 +30,7 @@ describe('Texturiertes Chibi-Asset', () => {
 
   it('weist ein Asset mit fehlendem Animationspivot verständlich zurück', async () => {
     const model = await loadCharacter();
-    model.rightArm.name = 'RemovedPivot';
+    model.rightArm.removeFromParent();
     expect(() => new CharacterModel(model.root)).toThrow('RightArm');
   });
 });

@@ -9,6 +9,7 @@ const binaryChunkType = 0x004e4942;
 
 interface GlbDocument {
   nodes: { name?: string }[];
+  skins?: { joints: number[] }[];
   meshes: { primitives: { attributes: Record<string, number>; material?: number }[] }[];
   materials: { pbrMetallicRoughness?: { baseColorTexture?: { index: number } } }[];
   textures: { source?: number }[];
@@ -31,8 +32,9 @@ function readGlb(bytes: Buffer): { json: GlbDocument; tail: Buffer } {
 
 function withoutRightArm(bytes: Buffer): Buffer {
   const { json, tail } = readGlb(bytes);
-  const arm = json.nodes.find(node => node.name === 'RightArm');
-  if (!arm) throw new Error('Die echte Chibi-GLB muss vor der Mutation RightArm enthalten.');
+  const joints = new Set(json.skins?.flatMap(skin => skin.joints));
+  const arm = json.nodes.find((node, index) => node.name === 'RightArm' && !joints.has(index));
+  if (!arm) throw new Error('Die echte Chibi-GLB muss den Pivot RightArm enthalten.');
   arm.name = 'MissingRightArm';
   const encoded = Buffer.from(JSON.stringify(json), 'utf8');
   const jsonChunk = Buffer.alloc(8 + Math.ceil(encoded.length / 4) * 4, 0x20);
@@ -71,10 +73,12 @@ test('echte Chibi-GLB mit eingebettetem Farbatlas startet das Spiel', async ({ p
   expect(json.nodes.map(node => node.name)).toEqual(expect.arrayContaining([
     'AmelieChibi', 'Body', 'LeftArm', 'RightArm', 'LeftLeg', 'RightLeg',
   ]));
-  expect(json.meshes).toHaveLength(5);
+  expect(json.meshes.length).toBeGreaterThan(0);
   expect(json.materials).toHaveLength(1);
   for (const mesh of json.meshes) {
     for (const primitive of mesh.primitives) {
+      expect(primitive.attributes.JOINTS_0).toBeDefined();
+      expect(primitive.attributes.WEIGHTS_0).toBeDefined();
       expect(primitive.attributes.TEXCOORD_0).toBeDefined();
       expect(primitive.material).toBe(0);
     }

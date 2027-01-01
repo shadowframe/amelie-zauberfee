@@ -92,49 +92,59 @@ Ein fehlendes, beschädigtes oder vertragswidriges Modell zeigt einen sichtbaren
 
 `tests/unit/chest.test.ts` verwendet echte GLB-Geometrie für Grenzen, Scharnier, Öffnen/Schließen bei 30/120 Hz, Reset, getrennte Materialfarben und fehlenden Deckel. Der Node-Helfer entfernt ausschließlich Base-Color-Texturverweise beim Parsen; echte PNG-Dekodierung wird im Browser geprüft. `tests/browser/assets.spec.ts` und `tests/browser/chest.spec.ts` verwenden den echten GLTFLoader samt eingebetteten Bildern. Sie prüfen verzögertes Laden, HTTP-Fehler, Pivot-Verträge und Startbereitschaft; E und Action-Button müssen den tatsächlichen Truhenzustand ändern. `window.__game.snapshot().chest` liefert im Entwicklungsmodus `{ open, lidAngle }`, keine separate Testanimation.
 
-## Optionales Skelett- und Clipprofil
+## Amélies Skelett- und Clipprofil
 
-Das Profil ist ausdrücklich opt-in und ersetzt den bestehenden Vertrag nicht. `amelie-chibi.blend` und `treasure-chest.blend` bleiben unverändert starre Assets. Die aktuelle Chibi-Quelle hat keine Armature und keine Aktionen; sie wird weiterhin mit dem Standardprofil exportiert und verwendet den vorhandenen Pivot-Animator. Das Skelettprofil kann für eine getrennt geriggte Chibi-Quelle oder ein anderes Charakterasset verwendet werden. Die Runtime akzeptiert es nur, wenn der GLB mindestens ein `SkinnedMesh` und alle drei Clips `Idle`, `Walk`, `Action` enthält.
+Das Skelettprofil ist im Katalog für `amelie-chibi` aktiviert. `assets/blender/characters/amelie-chibi.blend` enthält das Rig `AmelieRig` mit den Clips `Idle`, `Walk` und `Action`; `treasure-chest.blend` bleibt ein starres Asset. Amélies bestehende Pivot-Empties bleiben im Asset erhalten. In der Runtime spielt `CharacterAnimator` die drei GLB-Clips mit einem `AnimationMixer` ab.
 
-### 1. Rig und Aktionen in Blender vorbereiten
+### Clips in Blender abspielen
+
+1. Öffne `assets/blender/characters/amelie-chibi.blend`.
+2. Wähle im Outliner **AmelieRig**. Damit die Knochen vor dem Mesh sichtbar bleiben: Armature-Daten → **Viewport Display → In Front** aktivieren.
+3. Stelle einen Editor über das Editor-Typ-Menü auf **Dope Sheet** und wähle im Modus-Menü **Action Editor**.
+4. Wähle im Action-Datenblock-Menü **Idle**, **Walk** oder **Action**. Für diese Clips den Abspielbereich auf **1–25** setzen.
+5. Drücke **Leertaste** zum Starten und Stoppen. Mit **Home** passt du die Keyframes im Action Editor ein.
+
+Der Blender-Zeitrahmen wiederholt den Clip innerhalb des Abspielbereichs. Im Spiel werden `Idle` und `Walk` wiederholt, `Action` dagegen einmalig abgespielt.
+
+**Idle — Frames 1, 13 und 25:**
+
+![Blender-Viewport: Amélies Idle-Clip an drei Frames.](images/amelie-idle-frames.png)
+
+**Walk — Frames 1, 7, 13, 19 und 25:**
+
+![Blender-Viewport: Amélies Walk-Clip an fünf Frames.](images/amelie-walk-frames.png)
+
+### Rig und Aktionen bearbeiten
 
 - Root-Empty beibehalten. Das Armature-Objekt mit dem in `animation.armature` genannten Namen muss unter dem Asset-Root liegen; jedes skinned Mesh ist ein direktes Kind der Armature, behält UVs/Materialien und bekommt einen Armature-Modifier, der genau auf diese Armature zeigt. Der direkte Parent ist wichtig für den Blender-glTF-Exporter.
 - Bones eindeutig benennen. In `animation.bones` alle Bones aufführen, die zum Skelettvertrag gehören; jeder dieser Namen muss als Vertex Group auf mindestens einem skinned Mesh vorkommen. `animation.rootBone` muss sowohl in der Bone-Liste als auch im Armature-Datablock vorhanden sein.
+- Amélies Bone-Köpfe sitzen in Ruhepose auf den entsprechenden Pivot-Empties. Beim Verschieben eines Gelenks den Pivot im Raum der Armature vergleichen, nicht seine Position relativ zu `Body` übernehmen. Die lokalen Bone-Achsen folgen den Spielachsen: +X rechts, +Y oben und +Z nach vorn. Arme und Beine schwingen um X, seitliche Neigung erfolgt um Z.
 - Gewichtung vor dem Export in Ruhepose prüfen. Meshes des Skelettprofils dürfen nur den konfigurierten Armature-Modifier verwenden; zusätzliche Modifier sind absichtlich abgelehnt, damit der Export Skin-Daten nicht versehentlich anwendet oder verliert.
 - Drei Blender-Aktionen mit exakt den Namen `Idle`, `Walk` und `Action` anlegen und der Armature zuweisen. `Idle` und `Walk` sind wiederholbare In-Place-Clips; `Action` wird einmal abgespielt und kann währenddessen nicht erneut ausgelöst werden. Clips sollen eine positive Dauer besitzen und dieselbe Ruhepose als Basis verwenden.
 - `rootMotion: "in-place"` ist verbindlich: Armature-Objekt und `rootBone` dürfen in den drei Aktionen keine animierte Ortsänderung haben. Bewegung und Heading bleiben in PlayerState / CharacterModel-Root; keine Root-Motion oder zusätzliche Laufbewegung aus dem Clip exportieren.
 - Ruhepose und Bone-Namen nach dem Export nicht stillschweigend ändern. `export_rest_position_armature` exportiert die Armature mit ihrer Ruhepose als Restpose.
 
-### 2. Profil im gemeinsamen Katalog aktivieren
+### 2. Katalogeintrag und Export
 
-Eintrag ergänzen oder separat für eine geriggte Quelle anlegen; nicht `animation` an die bestehende ungeriggte Chibi-Quelle hängen. Beispiel für einen Asset-Eintrag (Platzhalter-Namen durch echte Blender-Namen ersetzen):
+Für Amélie ist das Profil bereits in `assets/blender/assets.json` unter `amelie-chibi` eingetragen. Beim Umbau eines weiteren Assets müssen `animation.armature`, `rootBone`, `bones`, `clips` und `rootMotion` zu den tatsächlichen Blender-Namen passen. `groups` bleibt für Amélie gesetzt, damit die bestehenden Pivot-Empties Teil des Assetvertrags bleiben.
 
 ```json
-{
-  "id": "amelie-skeletal",
-  "category": "characters",
-  "source": "assets/blender/characters/amelie-skeletal.blend",
-  "root": "AmelieChibi",
-  "output": "public/assets/models/amelie-skeletal.glb",
-  "texture": "public/assets/textures/amelie-skeletal-basecolor.png",
-  "groups": [],
-  "animation": {
-    "profile": "skeletal",
-    "armature": "AmelieRig",
-    "rootBone": "Root",
-    "bones": ["Root", "Hips", "Spine", "Head", "Arm.L", "Arm.R", "Leg.L", "Leg.R"],
-    "clips": { "Idle": "Idle", "Walk": "Walk", "Action": "Action" },
-    "rootMotion": "in-place"
-  }
+"animation": {
+  "profile": "skeletal",
+  "armature": "AmelieRig",
+  "rootBone": "Root",
+  "rootMotion": "in-place",
+  "bones": ["Root", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"],
+  "clips": { "Idle": "Idle", "Walk": "Walk", "Action": "Action" }
 }
 ```
 
-`groups` bleibt als Feld erforderlich: im starren Profil enthält es die Mesh-Gruppen, im Skelettprofil ist `groups: []` zulässig und empfohlen, weil die Armature die Meshes direkt besitzt. Der Katalogeintrag ist kein Blender-Rig-Generator und aktiviert nicht automatisch das Asset im Spiel.
+Der Katalogeintrag erzeugt kein Rig und keine Aktionen. Rig, Vertex Groups und Clips müssen in der kanonischen `.blend` vorhanden sein.
 
 ### 3. Exportieren und prüfen
 
 ```bash
-npm run assets:export -- --asset amelie-skeletal
+npm run assets:export -- --asset amelie-chibi
 npm run assets:export -- --list
 npm run check
 npm run test
@@ -145,7 +155,7 @@ Der Node-Wrapper prüft Profilform, Pflichtclips, eindeutige Bone-Namen und Root
 
 ### Laufzeitadapter
 
-`CharacterModel.load()` übernimmt `gltf.animations`. Ohne Clips gelten weiterhin sämtliche starren Pivot-Prüfungen. Mit Clips verlangt der Character-Vertrag ein Skin und alle drei exakt benannten Clips; `CharacterAnimator` spielt Idle/Walk in Schleife, Action einmalig, blendet Zustände über den Mixer und kehrt nach Action entsprechend der tatsächlichen Laufgeschwindigkeit zu Idle oder Walk zurück. `reset()` startet Idle neu. Ein GLB mit nur einem Teil der Pflichtclips oder ohne Skin stoppt den Start sichtbar; es gibt keinen stillen Wechsel auf Pivot-Animation. Die bestehenden Chibi-/Truhen-GLBs ändern sich durch die Profilimplementierung nicht.
+`CharacterModel.load()` übernimmt `gltf.animations`. Ohne Clips gelten weiterhin sämtliche starren Pivot-Prüfungen. Mit Clips verlangt der Character-Vertrag ein Skin und alle drei exakt benannten Clips; `CharacterAnimator` spielt Idle/Walk in Schleife, Action einmalig, blendet Zustände über den Mixer und kehrt nach Action entsprechend der tatsächlichen Laufgeschwindigkeit zu Idle oder Walk zurück. `reset()` startet Idle neu. Ein GLB mit nur einem Teil der Pflichtclips oder ohne Skin stoppt den Start sichtbar; es gibt keinen stillen Wechsel auf Pivot-Animation. Amélies aktuelle GLB enthält das Skelett und die drei Clips; die Schatztruhe bleibt unverändert starr.
 
 `animation.bones` dokumentiert und prüft das Blender-Rig, die glTF-Runtime bindet die Clips über die exportierten Bone-Targets. `AnimationMixer` besitzt keine Simulation: die äußere Character-Root-Position und Heading bleiben wie bisher unter Game/PlayerState-Kontrolle.
 

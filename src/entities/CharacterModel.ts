@@ -1,4 +1,4 @@
-import { AnimationClip, Group, Mesh, SkinnedMesh, type Object3D } from 'three';
+import { AnimationClip, Bone, Group, Mesh, SkinnedMesh, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { disposeObject } from '../utils/disposeObject';
 
@@ -14,6 +14,16 @@ export class CharacterModel {
   constructor(readonly root: Group, readonly clips: AnimationClip[] = []) {
     try {
       this.skeletal = clips.length > 0;
+      this.body = this.pivot('Body');
+      this.leftArm = this.pivot('LeftArm');
+      this.rightArm = this.pivot('RightArm');
+      this.leftLeg = this.pivot('LeftLeg');
+      this.rightLeg = this.pivot('RightLeg');
+      for (const limb of [this.leftArm, this.rightArm, this.leftLeg, this.rightLeg]) {
+        if (limb.parent !== this.body) {
+          throw new Error(`Chibi-Asset: ${limb.name} muss direkt unter Body liegen.`);
+        }
+      }
       if (this.skeletal) {
         const names = new Set(clips.map(clip => clip.name));
         if (names.size !== clips.length) throw new Error('Chibi-Asset: Animationsclip-Namen müssen eindeutig sein.');
@@ -25,22 +35,6 @@ export class CharacterModel {
           if (object instanceof SkinnedMesh && object.skeleton.bones.length > 0) hasSkeleton = true;
         });
         if (!hasSkeleton) throw new Error('Chibi-Asset: Animationsclips benötigen mindestens ein Skin mit Skelett.');
-        this.body = root;
-        this.leftArm = root;
-        this.rightArm = root;
-        this.leftLeg = root;
-        this.rightLeg = root;
-      } else {
-        this.body = this.pivot('Body');
-        this.leftArm = this.pivot('LeftArm');
-        this.rightArm = this.pivot('RightArm');
-        this.leftLeg = this.pivot('LeftLeg');
-        this.rightLeg = this.pivot('RightLeg');
-        for (const limb of [this.leftArm, this.rightArm, this.leftLeg, this.rightLeg]) {
-          if (limb.parent !== this.body) {
-            throw new Error(`Chibi-Asset: ${limb.name} muss direkt unter Body liegen.`);
-          }
-        }
       }
       root.traverse(object => {
         if (object instanceof Mesh) {
@@ -60,11 +54,16 @@ export class CharacterModel {
   }
 
   private pivot(name: string): Object3D {
-    const matches = this.root.getObjectsByProperty('name', name);
-    if (matches.length !== 1 || matches[0] instanceof Mesh) {
-      throw new Error(`Chibi-Asset: Ein eindeutiger Pivot „${name}“ fehlt.`);
-    }
-    return matches[0]!;
+    let pivot: Object3D | undefined;
+    let count = 0;
+    this.root.traverse(object => {
+      // glTF keeps the authored name even when the loader assigns a unique name.
+      if (object instanceof Bone || object instanceof Mesh || (object.userData.name ?? object.name) !== name) return;
+      pivot = object;
+      count++;
+    });
+    if (!pivot || count !== 1) throw new Error(`Chibi-Asset: Ein eindeutiger Pivot „${name}“ fehlt.`);
+    return pivot;
   }
 
   dispose(): void { disposeObject(this.root); }

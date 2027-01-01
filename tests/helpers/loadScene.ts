@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { Group } from 'three';
+import type { AnimationClip, Group } from 'three';
 
 /** Real GLB geometry in Node; real embedded PNG decoding is covered in the browser. */
-export async function loadScene(filename: string): Promise<Group> {
+export async function loadScene(filename: string, onAnimations?: (animations: AnimationClip[]) => void): Promise<Group> {
   const bytes = await readFile(new URL('../../public/assets/models/' + filename, import.meta.url));
   const jsonLength = bytes.readUInt32LE(12);
   const json = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength)) as {
@@ -22,5 +22,7 @@ export async function loadScene(filename: string): Promise<Group> {
   header.writeUInt32LE(jsonBytes.length, 12); header.writeUInt32LE(0x4e4f534a, 16);
   const glb = Buffer.concat([header, jsonBytes, binaryChunk]);
   const data = glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength) as ArrayBuffer;
-  return (await new GLTFLoader().parseAsync(data, '')).scene;
+  const gltf = await new GLTFLoader().parseAsync(data, '');
+  onAnimations?.(gltf.animations);
+  return gltf.scene;
 }

@@ -14,7 +14,19 @@
         { "name": "RightArm", "parent": "Body" },
         { "name": "LeftLeg", "parent": "Body" },
         { "name": "RightLeg", "parent": "Body" }
-      ]
+      ],
+      "animation": {
+        "profile": "skeletal",
+        "armature": "AmelieRig",
+        "rootBone": "Root",
+        "rootMotion": "in-place",
+        "bones": ["Root", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"],
+        "clips": {
+          "Idle": "Idle",
+          "Walk": "Walk",
+          "Action": "Action"
+        }
+      }
     },
     {
       "id": "treasure-chest",

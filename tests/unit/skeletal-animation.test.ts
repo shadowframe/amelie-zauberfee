@@ -5,6 +5,14 @@ import { CharacterModel } from '../../src/entities/CharacterModel';
 
 function skeletalModel(names = ['Idle', 'Walk', 'Action']): CharacterModel {
   const root = new Group();
+  const body = new Group();
+  body.name = 'Body';
+  root.add(body);
+  for (const name of ['LeftArm', 'RightArm', 'LeftLeg', 'RightLeg']) {
+    const pivot = new Group();
+    pivot.name = name;
+    body.add(pivot);
+  }
   const hip = new Bone();
   hip.name = 'Hip';
   const skin = new SkinnedMesh(new BufferGeometry(), new MeshBasicMaterial());
