@@ -2,6 +2,11 @@ import { Game } from './core/Game';
 import { CONFIG } from './core/Config';
 import { CharacterModel } from './entities/CharacterModel';
 import { ChestModel } from './entities/ChestModel';
+import { TreeModel } from './entities/TreeModel';
+import { PlantModel } from './entities/PlantModel';
+import { HedgeModel } from './entities/HedgeModel';
+import { RoadModel } from './entities/RoadModel';
+import { StoneModel } from './entities/StoneModel';
 import '@fontsource/pixelify-sans/latin-600.css';
 import './styles/main.css';
 
@@ -25,29 +30,34 @@ import.meta.hot?.dispose(() => {
   delete window.__game;
 });
 
-async function loadModels(): Promise<{ character: CharacterModel; chest: ChestModel }> {
-  const [character, chest] = await Promise.allSettled([
+async function loadModels() {
+  const results = await Promise.allSettled([
     CharacterModel.load(import.meta.env.BASE_URL + CONFIG.assets.character),
     ChestModel.load(import.meta.env.BASE_URL + CONFIG.assets.chest),
+    TreeModel.load(import.meta.env.BASE_URL + CONFIG.assets.tree),
+    PlantModel.load(import.meta.env.BASE_URL + 'assets/models/bush.glb', 'bush'),
+    PlantModel.load(import.meta.env.BASE_URL + 'assets/models/flower-patch.glb', 'flowerPatch'),
+    HedgeModel.load(import.meta.env.BASE_URL + 'assets/models/hedge.glb'),
+    RoadModel.load(import.meta.env.BASE_URL + CONFIG.assets.road),
+    StoneModel.load(import.meta.env.BASE_URL + CONFIG.assets.stone),
   ]);
-  // Wait for both results so a late successful request never leaks its resources.
-  if (character.status === 'rejected') {
-    if (chest.status === 'fulfilled') chest.value.dispose();
-    throw character.reason;
+  const [character, chest, tree, bush, flowerPatch, hedge, road, stone] = results;
+  // Wait for all results so a late successful request never leaks its resources.
+  if (character.status === 'rejected' || chest.status === 'rejected' || tree.status === 'rejected'
+      || bush.status === 'rejected' || flowerPatch.status === 'rejected' || hedge.status === 'rejected'
+      || road.status === 'rejected' || stone.status === 'rejected') {
+    for (const result of results) if (result.status === 'fulfilled') result.value.dispose();
+    throw results.find(result => result.status === 'rejected')!.reason;
   }
-  if (chest.status === 'rejected') {
-    character.value.dispose();
-    throw chest.reason;
-  }
-  return { character: character.value, chest: chest.value };
+  return [character.value, chest.value, tree.value, bush.value, flowerPatch.value, hedge.value, road.value, stone.value] as const;
 }
 
-void loadModels().then(({ character, chest }) => {
-  if (disposed) { character.dispose(); chest.dispose(); return; }
+void loadModels().then(models => {
+  if (disposed) { for (const model of models) model.dispose(); return; }
   assetsLoaded = true;
   loading.remove();
-  try { game = new Game(container, character, chest); }
-  catch (error) { character.dispose(); chest.dispose(); throw error; }
+  try { game = new Game(container, ...models); }
+  catch (error) { for (const model of models) model.dispose(); throw error; }
   const activeGame = game;
   if (import.meta.env.DEV) window.__game = { snapshot: () => activeGame.snapshot() };
 }).catch((error: unknown) => {

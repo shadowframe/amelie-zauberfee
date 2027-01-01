@@ -150,6 +150,76 @@ test('fehlende GLB zeigt einen Chibi-Fehler statt einer spielbaren Ersatzfigur',
   await expectNoGame(page);
 });
 
+test('echte stone.glb mit eingebettetem Farbatlas startet das Spiel', async ({ page }) => {
+  const loaded = page.waitForResponse(response => new URL(response.url()).pathname === '/assets/models/stone.glb');
+  await page.goto('/');
+  const response = await loaded;
+  expect(response.status()).toBe(200);
+  const { json } = readGlb(await response.body());
+  expect(json.materials[0]?.pbrMetallicRoughness?.baseColorTexture?.index).toBe(0);
+  expect(json.textures[0]?.source).toBe(0);
+  expect(json.images).toHaveLength(1);
+  expect(json.images[0]).toMatchObject({ mimeType: 'image/png', bufferView: expect.any(Number) });
+  expect(json.images[0]?.uri).toBeUndefined();
+  await expectReady(page);
+});
+
+for (const [file, pivot] of [
+  ['bush.glb', 'BushLight'], ['flower-patch.glb', 'FlowersYellow'], ['hedge.glb', 'HedgeTop'], ['road.glb', 'RoadCrossing'],
+  ['stone.glb', 'StoneCluster'],
+] as const) {
+  test(`${file} ist für den Spielstart erforderlich`, async ({ page }) => {
+    await page.route(`**/assets/models/${file}`, route => route.fulfill({ status: 404, body: 'Nicht gefunden' }));
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden.');
+    await expectNoGame(page);
+  });
+
+  test(`${file} ohne benötigten Pivot verhindert den Spielstart`, async ({ page }) => {
+    await page.route(`**/assets/models/${file}`, async route => {
+      const response = await route.fetch();
+      const body = rewriteGlb(await response.body(), json => {
+        const node = json.nodes.find(item => item.name === pivot);
+        if (!node) throw new Error(`Pivot ${pivot} fehlt bereits.`);
+        node.name = 'MissingPivot';
+      });
+      await route.fulfill({ status: 200, contentType: 'model/gltf-binary', body });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden.');
+    await expectNoGame(page);
+  });
+}
+
+for (const delayedFile of ['bush.glb', 'hedge.glb', 'road.glb', 'stone.glb']) {
+  test(`${delayedFile} sperrt den Spielstart während die Weltmodelle parallel laden`, async ({ page }) => {
+    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+    const bushRoute = '**/assets/models/bush.glb';
+    const patchRoute = '**/assets/models/flower-patch.glb';
+    const hedgeRoute = '**/assets/models/hedge.glb';
+    const roadRoute = '**/assets/models/road.glb';
+    await page.route(`**/assets/models/${delayedFile}`, async route => {
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response });
+    });
+    const bushRequested = page.waitForRequest(bushRoute);
+    const patchRequested = page.waitForRequest(patchRoute);
+    const hedgeRequested = page.waitForRequest(hedgeRoute);
+    const roadRequested = page.waitForRequest(roadRoute);
+    const stoneRequested = page.waitForRequest('**/assets/models/stone.glb');
+    try {
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await Promise.all([bushRequested, patchRequested, hedgeRequested, roadRequested, stoneRequested]);
+      await expect(page.locator('.asset-loading[role="status"]')).toBeVisible();
+      await expectNoGame(page);
+    } finally {
+      release();
+    }
+    await expectReady(page);
+  });
+}
+
 test('fehlende Blender-Clips verhindern den Spielstart sichtbar', async ({ page }) => {
   await page.route(modelRoute, async route => {
     const response = await route.fetch();

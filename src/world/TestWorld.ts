@@ -11,31 +11,56 @@ import {
 import type { BufferGeometry, Material, Scene } from 'three';
 import { CONFIG } from '../core/Config';
 import type { ChestModel } from '../entities/ChestModel';
-import type { InteractiveObject, Obstacle, Point2 } from '../types';
+import type { TreeModel } from '../entities/TreeModel';
+import type { PlantModel } from '../entities/PlantModel';
+import type { HedgeModel } from '../entities/HedgeModel';
+import type { RoadModel } from '../entities/RoadModel';
+import type { StoneModel, StonePlacement } from '../entities/StoneModel';
+import type { Bounds, InteractiveObject, LevelMap, Obstacle, Point2 } from '../types';
+import { placeLevelTiles } from './LevelLayout';
+import { DEFAULT_LEVEL, LEVELS, levelBounds } from './levels';
 
 export class TestWorld {
+  // Simulation systems keep these references while the active level is replaced.
   readonly obstacles: Obstacle[] = [];
   readonly interactables: InteractiveObject[] = [];
+  readonly bounds: Bounds;
   private readonly root = new Group();
-  private readonly geometries = new Set<BufferGeometry>();
-  private readonly materials = new Set<Material>();
-  private readonly box = this.geometry(new BoxGeometry(1, 1, 1));
+  private readonly levelMaterials = new Set<MeshStandardMaterial>();
+  private readonly box = new BoxGeometry(1, 1, 1);
   private readonly target = new Group();
-  private readonly targetMaterial = this.basic('#d3a44b', true);
+  private readonly targetMaterial = this.effectMaterial('#d3a44b');
   private readonly sparkle = new Group();
-  private readonly sparkleMaterial = this.basic('#fff3bc', true);
+  private readonly sparkleMaterial = this.effectMaterial('#fff3bc');
   private open = false;
   private elapsed = 0;
   private markerTime = -1;
   private sparkleTime = -1;
 
-  constructor(scene: Scene, private readonly chest: ChestModel) {
-    this.root.name = 'Die Lichtung';
-    scene.add(this.root);
-    this.createGarden();
-    this.createChest();
-    this.createNorthMarker();
+  constructor(scene: Scene, private readonly chest: ChestModel, private readonly tree: TreeModel,
+    private readonly bush: PlantModel, private readonly flowerPatch: PlantModel, private readonly hedge: HedgeModel,
+    private readonly road: RoadModel, private readonly stone: StoneModel, level: LevelMap = LEVELS[DEFAULT_LEVEL]) {
+    this.bounds = levelBounds(level);
     this.createTarget();
+    this.createSparkle();
+    this.buildLevel(level);
+    scene.add(this.root);
+  }
+
+  loadLevel(level: LevelMap): void {
+    this.clearLevel();
+    this.reset();
+    Object.assign(this.bounds, levelBounds(level));
+    this.buildLevel(level);
+  }
+
+  private buildLevel(level: LevelMap): void {
+    this.root.name = level.name;
+    this.createGarden(level);
+    this.placeLayout(level.rows);
+    this.createChest(level.chest);
+    if (level.northMarker) this.createNorthMarker(level.northMarker);
+    this.root.add(this.target, this.sparkle);
     this.batchStaticMeshes();
   }
 
@@ -87,33 +112,38 @@ export class TestWorld {
   }
 
   dispose(): void {
-    this.chest.dispose();
     this.root.removeFromParent();
+    this.clearLevel();
+    this.chest.dispose();
+    this.tree.dispose();
+    this.bush.dispose();
+    this.flowerPatch.dispose();
+    this.hedge.dispose();
+    this.road.dispose();
+    this.stone.dispose();
+    this.box.dispose();
+    this.targetMaterial.dispose();
+    this.sparkleMaterial.dispose();
+  }
+
+  private clearLevel(): void {
+    // Instanced batches and ground materials belong to this layout; the GLBs do not.
     this.root.traverse(object => { if (object instanceof InstancedMesh) object.dispose(); });
-    for (const geometry of this.geometries) geometry.dispose();
-    for (const material of this.materials) material.dispose();
-    this.geometries.clear();
-    this.materials.clear();
     this.root.clear();
+    for (const material of this.levelMaterials) material.dispose();
+    this.levelMaterials.clear();
     this.obstacles.length = 0;
     this.interactables.length = 0;
   }
 
-  private geometry<T extends BufferGeometry>(geometry: T): T {
-    this.geometries.add(geometry);
-    return geometry;
-  }
-
   private standard(color: string): MeshStandardMaterial {
     const material = new MeshStandardMaterial({ color, roughness: 0.92 });
-    this.materials.add(material);
+    this.levelMaterials.add(material);
     return material;
   }
 
-  private basic(color: string, transparent = false): MeshBasicMaterial {
-    const material = new MeshBasicMaterial({ color, transparent, depthWrite: !transparent, side: DoubleSide });
-    this.materials.add(material);
-    return material;
+  private effectMaterial(color: string): MeshBasicMaterial {
+    return new MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: DoubleSide });
   }
 
   private mesh(
@@ -163,132 +193,106 @@ export class TestWorld {
     this.obstacles.push({ id, minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 });
   }
 
-  private createGarden(): void {
-    const grass = this.standard('#a9bd8f');
-    const earth = this.standard('#b6a486');
-    const soil = this.standard('#829c75');
-    const path = this.standard('#e7d9b8');
-    const pathEdge = this.standard('#f0e5c9');
-    const hedge = this.standard('#658b73');
-    const hedgeTop = this.standard('#769d7c');
-    const stone = this.standard('#a8b5a6');
-    const lightStone = this.standard('#ccd0b8');
-    const wood = this.standard('#967354');
-    const leaf = this.standard('#507e65');
-    const leafLight = this.standard('#7a9e70');
-    const leafSage = this.standard('#92ae82');
-    const flower = this.standard('#e6aa86');
-    const yellow = this.standard('#e4c46c');
-    const cream = this.standard('#f7e7bf');
-    const { minX, maxX, minZ, maxZ } = CONFIG.world;
+  private createGarden(level: LevelMap): void {
+    const grass = this.standard(level.ground.grass);
+    const earth = this.standard(level.ground.earth);
+    const { minX, maxX, minZ, maxZ } = this.bounds;
     const width = maxX - minX;
     const depth = maxZ - minZ;
     this.mesh(this.box, earth, 0, -0.46, 0, width + 0.15, 0.75, depth + 0.15);
     this.mesh(this.box, grass, 0, -0.11, 0, width, 0.2, depth);
-    this.mesh(this.box, path, 0, -0.001, 0, 2.7, 0.03, 25.8);
-    this.mesh(this.box, path, 0, 0, 0, 23.8, 0.032, 2.35);
-    for (const x of [-1.4, 1.4]) this.mesh(this.box, pathEdge, x, 0.006, 0, 0.10, 0.04, 25.7);
-    for (const z of [-1.23, 1.23]) {
-      this.mesh(this.box, pathEdge, -6.65, 0.006, z, 10.4, 0.04, 0.10);
-      this.mesh(this.box, pathEdge, 6.65, 0.006, z, 10.4, 0.04, 0.10);
-    }
-    for (let index = 0; index < 8; index += 1) {
-      const z = -8.7 + index * 2.4;
-      if (Math.abs(z) < 1.8 || Math.abs(z - CONFIG.spawn.z) < 0.8) continue;
-      this.mesh(this.box, pathEdge, 0, 0.02, z, 1, 0.035, 0.75);
-    }
 
     for (const x of [minX + 0.26, maxX - 0.26]) {
-      this.mesh(this.box, hedge, x, 0.30, 0, 0.52, 0.66, depth);
-      this.mesh(this.box, hedgeTop, x, 0.65, 0, 0.57, 0.10, depth);
+      const hedge = this.hedge.clone(0.52, depth, 0.57, depth);
+      hedge.position.set(x, 0, 0);
+      this.root.add(hedge);
       this.obstacle(`hedge-x-${x}`, x, 0, 0.58, depth);
     }
     for (const z of [minZ + 0.26, maxZ - 0.26]) {
-      this.mesh(this.box, hedge, 0, 0.30, z, width - 0.52, 0.66, 0.52);
-      this.mesh(this.box, hedgeTop, 0, 0.65, z, width - 0.52, 0.10, 0.57);
+      const hedge = this.hedge.clone(width - 0.52, 0.52, width - 0.52, 0.57);
+      hedge.position.set(0, 0, z);
+      this.root.add(hedge);
       this.obstacle(`hedge-z-${z}`, 0, z, width - 0.52, 0.58);
     }
 
-    const treePositions = [
-      [-10.7, -9.1], [-6.9, -11.2], [6.8, -10.8], [10.8, -6.8],
-      [-11, 3.9], [-8.9, 9.5], [7, 10.4], [11.1, 6.9],
-    ] as const;
-    treePositions.forEach(([x, z], index) => {
-      const height = 1.5 + (index % 3) * 0.25;
-      this.mesh(this.box, soil, x, -0.002, z, 2, 0.025, 2);
-      this.mesh(this.box, wood, x, height / 2, z, 0.35, height, 0.35);
-      this.mesh(this.box, index % 2 === 0 ? leafLight : leaf, x, height + 0.5, z, 2, 1.5, 2);
-      this.mesh(this.box, leafSage, x - 0.25, height + 1.5, z, 1.5, 0.75, 1.5);
-      this.obstacle(`tree-${index}`, x, z, 0.42, 0.42);
-    });
-
-    const bushes = [[-7.9, -7.7], [-11.4, -2.7], [9, -9], [10.3, 3.2], [-5.5, 9.7], [4.1, 10.9]] as const;
-    bushes.forEach(([x, z], index) => {
-      this.mesh(this.box, soil, x, -0.001, z, 1.05, 0.03, 0.88);
-      this.mesh(this.box, index % 2 ? leafLight : leafSage, x, 0.375, z, 1.25, 0.75, 1);
-      this.mesh(this.box, leaf, x - 0.25, 0.75, z, 0.75, 0.5, 0.75);
-      this.obstacle(`bush-${index}`, x - 0.1, z + 0.04, 1.35, 1.12);
-    });
-
-    const rocks = [[-8.8, -3.2, 0.85], [8, 5.2, 0.75], [-5.2, 6.4, 0.65], [6.9, -7.1, 0.8]] as const;
-    rocks.forEach(([x, z, size], index) => {
-      this.mesh(this.box, stone, x, size * 0.375, z, size * 1.5, size * 0.75, size);
-      this.obstacle(`stone-${index}`, x, z, size * 1.65, size * 1.25);
-      this.mesh(this.box, lightStone, x + size * 0.85, 0.12, z + size * 0.48, 0.25, 0.20, 0.28);
-    });
-
-    const cubes = [
-      { id: 'sage', x: -3.8, z: 1.7, size: 1.05, color: '#81a69a' },
-      { id: 'ochre', x: 4.8, z: 4.6, size: 1.15, color: '#d8ad58' },
-      { id: 'coral', x: -4.7, z: -4.1, size: 1.25, color: '#d78f78' },
-      { id: 'teal', x: 5.4, z: -4.3, size: 0.95, color: '#4d8d85' },
-    ];
-    for (const cube of cubes) {
+    if (!level.plinths?.length) return;
+    const cream = this.standard('#f7e7bf');
+    for (const cube of level.plinths) {
       const surface = this.standard(cube.color);
       this.mesh(this.box, surface, cube.x, cube.size / 2, cube.z, cube.size, cube.size, cube.size);
       this.mesh(this.box, cream, cube.x, cube.size + 0.008, cube.z, cube.size * 0.61, 0.024, cube.size * 0.61);
       this.mesh(this.box, surface, cube.x, cube.size + 0.025, cube.z, cube.size * 0.44, 0.025, cube.size * 0.44);
       this.obstacle(`cube-${cube.id}`, cube.x, cube.z, cube.size, cube.size);
     }
-
-    const patches = [[-5.8, -8], [4, -9.1], [-8.5, 6.2], [10.3, -3.2], [3.7, 8.3], [-3.9, 10.9]] as const;
-    patches.forEach(([x, z], index) => {
-      this.mesh(this.box, soil, x, -0.002, z, 0.9, 0.025, 0.67);
-      for (let stem = 0; stem < 5; stem += 1) {
-        const px = x + (stem % 3 - 1) * 0.25;
-        const pz = z + (Math.floor(stem / 3) - 0.5) * 0.25;
-        const height = 0.25 + (stem % 2) * 0.25;
-        this.mesh(this.box, leaf, px, height / 2, pz, 0.06, height, 0.06);
-        this.mesh(this.box, index % 2 ? yellow : flower, px, height + 0.06, pz, 0.18, 0.18, 0.18);
-      }
-    });
   }
 
-  private createChest(): void {
-    this.chest.root.position.set(2, 0.035, 0);
+  private placeLayout(rows: readonly string[]): void {
+    const soil = this.standard('#829c75');
+    const stones: StonePlacement[] = [];
+    const stoneSizes = CONFIG.stone.sizes;
+    let treeIndex = 0;
+    let flowerIndex = 0;
+    let bushIndex = 0;
+    placeLevelTiles(this.root, this.road, rows, {
+      tree: (x, z) => {
+        const index = treeIndex++;
+        const height = 1.5 + (index % 3) * 0.25;
+        this.mesh(this.box, soil, x, -0.002, z, 2, 0.025, 2);
+        const tree = this.tree.clone(height, index % 2 !== 0);
+        tree.position.set(x, 0, z);
+        this.root.add(tree);
+        this.obstacle(`tree-${index}`, x, z, CONFIG.tree.collisionWidth, CONFIG.tree.collisionDepth);
+      },
+      flowerPatch: (x, z) => {
+        this.mesh(this.box, soil, x, -0.002, z, 0.9, 0.025, 0.67);
+        const patch = this.flowerPatch.clone(flowerIndex++ % 2 !== 0);
+        patch.position.set(x, 0, z);
+        this.root.add(patch);
+      },
+      bush: (x, z) => {
+        const index = bushIndex++;
+        this.mesh(this.box, soil, x, -0.001, z, 1.05, 0.03, 0.88);
+        const bush = this.bush.clone(index % 2 !== 0);
+        bush.position.set(x, 0, z);
+        this.root.add(bush);
+        this.obstacle(`bush-${index}`, x - 0.1, z + 0.04, 1.35, 1.12);
+      },
+      stone: (x, z) => {
+        const index = stones.length;
+        const size = stoneSizes[index % stoneSizes.length]!;
+        stones.push({ x, z, size });
+        this.obstacle(`stone-${index}`, x, z, size * 1.65, size * 1.25);
+      },
+    });
+    if (stones.length) this.root.add(this.stone.createStones(stones));
+  }
+
+  private createChest({ x, z }: Point2): void {
+    this.chest.root.position.set(x, 0.035, z);
     this.root.add(this.chest.root);
-    this.obstacle('chest', 2, 0, 1.04, 0.86);
+    this.obstacle('chest', x, z, 1.04, 0.86);
     this.interactables.push({
       id: 'chest',
       name: 'Lichttruhe',
-      position: new Vector3(2, 0, 0),
+      position: new Vector3(x, 0, z),
       radius: 2,
-      description: 'Eine kleine Truhe bewahrt das warme Licht der Lichtung.',
+      description: 'Eine kleine Truhe bewahrt ein warmes Licht.',
       action: () => {
         this.open = !this.open;
         this.chest.setOpen(this.open);
         this.sparkleTime = 0;
         this.sparkle.visible = true;
-        this.sparkle.position.set(2, 1.08, 0);
+        this.sparkle.position.set(x, 1.08, z);
         this.sparkleMaterial.opacity = 1;
         return this.open
           ? 'Die Lichttruhe öffnet sich. Ein kleiner Lichtfunke tanzt für dich!'
           : 'Die Lichttruhe ist wieder geschlossen. Ihr Licht bleibt bei dir.';
       },
     });
-    this.sparkle.position.set(2, 1.08, 0);
+  }
+
+  private createSparkle(): void {
     this.sparkle.visible = false;
-    this.root.add(this.sparkle);
     for (let index = 0; index < 5; index += 1) {
       const angle = index * Math.PI * 0.4;
       const bit = this.mesh(this.box, this.sparkleMaterial, Math.cos(angle) * 0.28, Math.sin(angle) * 0.18, Math.sin(angle) * 0.24, 0.055, 0.095, 0.055, this.sparkle);
@@ -297,14 +301,14 @@ export class TestWorld {
     }
   }
 
-  private createNorthMarker(): void {
+  private createNorthMarker({ x, z }: Point2): void {
     const ink = this.standard('#628c7b');
     const cream = this.standard('#f0e5c9');
-    this.mesh(this.box, cream, 0, 0.022, -11.3, 1, 0.024, 1);
+    this.mesh(this.box, cream, x, -0.004, z, 1, 0.024, 1);
     const rows = [[0], [-1, 0, 1], [-2, -1, 0, 1, 2], [0], [0]];
     rows.forEach((columns, row) => {
       for (const column of columns) {
-        this.mesh(this.box, ink, column * 0.125, 0.04, -11.65 + row * 0.125, 0.125, 0.018, 0.125);
+        this.mesh(this.box, ink, x + column * 0.125, 0.014, z - 0.35 + row * 0.125, 0.125, 0.018, 0.125);
       }
     });
   }
@@ -319,6 +323,5 @@ export class TestWorld {
       if (object instanceof Mesh) { object.castShadow = false; object.receiveShadow = false; object.renderOrder = 2; }
     });
     this.target.visible = false;
-    this.root.add(this.target);
   }
 }

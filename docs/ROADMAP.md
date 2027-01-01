@@ -3,9 +3,10 @@
 ## Vorhandene Grundlage
 
 - Statisch auslieferbare geometrische Testwelt ohne Backend und hierarchische Chibi-Figur.
-- Kanonische editierbare Blender-Quellen unter `characters/` und `items/`, jeweils mit Einzelteilen, UVs und PNG-Farbatlas; `world/` ist vorbereitet, enthält aber noch kein Weltasset.
+- Kanonische editierbare Blender-Quellen unter `characters/`, `items/` und `world/`, jeweils mit Einzelteilen, UVs und PNG-Farbatlas; Bäume, Büsche, Blumenbeete und Hecken verwenden Weltassets.
 - Gemeinsamer versionierter Assetkatalog und lokaler Headless-Export: alle Assets, Auswahl mit `--asset`, Auflistung mit `--list` sowie Katalog-/Hierarchie-/UV-/Atlasprüfung. Aktuell starre Gruppen, ein eingebetteter PNG-Atlas je Asset und mehrere Materialien; Chibi bleibt bei fünf Meshes und einem Material.
-- Echter GLTFLoader-Start beider Modelle vor Game, sichtbarer Ladestatus und sichtbare Assetfehler ohne spielbaren Fallback. Bestehende Idle-/Walk-/Action-Animationen auf benannten Chibi-Pivots; die texturierte Schatztruhe behält Scharnieranimation, Farbumschaltung, Funken, Collider und Interaktionsradius. Keine Armature oder Animationsclips.
+- Echter GLTFLoader-Start aller Spielmodelle vor Game, sichtbarer Ladestatus und sichtbare Assetfehler ohne spielbaren Fallback. Chibis Idle-/Walk-/Action-Clips und die texturierte Schatztruhe mit Scharnieranimation, Farbumschaltung, Funken, Collider und Interaktionsradius bleiben erhalten.
+- Graue Straße aus editierbaren Blender-Kacheln: Die ASCII-Karte platziert Geraden und eine Vierwegekreuzung.
 - Tap-to-move, Hold/Drag, Tastatur, Kollision, Follow-Kamera, drei Animationszustände.
 - Kontextuelle Interaktion, HTML-Menü, skalierbare Oberfläche und lokaler Spielstand.
 - Vitest und Playwright, statische Vite-Auslieferung.

@@ -7,8 +7,9 @@
 - Beim Ziehen ändern sich die Bildschirmkoordinaten unmittelbar. Die Weltposition wird auch bei stillstehendem Finger mit der folgenden Kamera neu berechnet.
 - Loslassen nach Halten stoppt sofort; es erzeugt kein zusätzliches Tap-Ziel.
 - pointercancel, verlorener Pointer Capture und Fokusverlust löschen aktive Gesten einschließlich Halte-Timer. Weitere Finger werden ignoriert. Nach Abbruch ist ein neuer Kontakt erforderlich.
-- Es wird nur die Bodenebene getroffen. Ziele außerhalb des Gartens werden an die begehbaren Grenzen gesetzt.
+- Es wird nur die Bodenebene getroffen. Ziele außerhalb der aktuellen Karte werden an die begehbaren Grenzen gesetzt.
 - Hindernisse werden nicht automatisch umgangen. Bei einem blockierten Weg stoppt das Tap-Ziel; Zwischenpunkte helfen.
+- Baumkollisionen berücksichtigen die ausladende Krone: Amélie kann deshalb nicht unter ihr hindurchlaufen. Gespeicherte Positionen innerhalb dieses Bereichs werden beim Laden verworfen.
 
 Die Spielfläche verwendet touch-action: none. Menü und Einstellungen bleiben normal bedienbar und scrollbar. Nur das Canvas startet eine Geste; HUD-Buttons liegen in einer getrennten HTML-Ebene. Es gibt keinen virtuellen Joystick und keine erforderliche Bildschirmtastatur.
 
@@ -27,4 +28,6 @@ Diagonalen sind normalisiert. Tastaturbewegung hat Vorrang und verwirft ein alte
 
 Menü links oben; Status rechts oben ein-/ausklappbar; kontextueller Button unten rechts. Im Menü pausieren Bewegung und Animationen. Das native Dialogelement hält den Tastaturfokus im Menü und gibt ihn beim Schließen zurück. Tabwechsel löscht Eingaben und pausiert das Rendering; der Charakter läuft nach Rückkehr nicht unbeabsichtigt weiter.
 
-Einstellungen wirken unmittelbar und bleiben nach Neuladen erhalten. Lautstärke ist nur vorbereitet; es wird kein Ton abgespielt. Zurücksetzen stellt Startposition, Kiste und Standardeinstellungen wieder her. Safe Areas, mindestens 44px große Buttons und skalierbare UI berücksichtigen kleine Displays und Geräteorientierung.
+Über **Menü → Level auswählen** wechselst du per Klick, Touch oder Tastatur zwischen **Die Lichtung** und **Blumengarten**. Die Seite bleibt geöffnet. Jede Karte merkt sich Amélies Position getrennt, auch beim Neuladen. Fehlt eine begehbare gespeicherte Position, beginnt die Karte am eigenen Startpunkt. Beim Kartenwechsel oder Neuladen ist die Truhe wieder geschlossen.
+
+Einstellungen wirken unmittelbar, gelten für beide Karten und bleiben nach Neuladen erhalten. Lautstärke ist nur vorbereitet; es wird kein Ton abgespielt. **Spiel zurücksetzen** löscht die Positionen aller Karten, stellt die Standardeinstellungen wieder her und bringt Amélie zum Start der Lichtung. Safe Areas, mindestens 44px große Buttons und skalierbare UI berücksichtigen kleine Displays und Geräteorientierung.

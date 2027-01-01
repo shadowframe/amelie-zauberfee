@@ -39,6 +39,77 @@
         { "name": "ChestBody", "parent": "TreasureChest" },
         { "name": "Lid", "parent": "TreasureChest" }
       ]
+    },
+    {
+      "id": "tree",
+      "category": "world",
+      "source": "assets/blender/world/tree.blend",
+      "root": "Tree",
+      "output": "public/assets/models/tree.glb",
+      "texture": "public/assets/textures/tree-basecolor.png",
+      "groups": [
+        { "name": "Trunk", "parent": "Tree" },
+        { "name": "Crown", "parent": "Tree" }
+      ]
+    },
+    {
+      "id": "bush",
+      "category": "world",
+      "source": "assets/blender/world/bush.blend",
+      "root": "Bush",
+      "output": "public/assets/models/bush.glb",
+      "texture": "public/assets/textures/bush-basecolor.png",
+      "groups": [
+        { "name": "BushLight", "parent": "Bush" },
+        { "name": "BushSage", "parent": "Bush" }
+      ]
+    },
+    {
+      "id": "hedge",
+      "category": "world",
+      "source": "assets/blender/world/hedge.blend",
+      "root": "Hedge",
+      "output": "public/assets/models/hedge.glb",
+      "texture": "public/assets/textures/hedge-basecolor.png",
+      "groups": [
+        { "name": "HedgeBase", "parent": "Hedge" },
+        { "name": "HedgeTop", "parent": "Hedge" }
+      ]
+    },
+    {
+      "id": "flower-patch",
+      "category": "world",
+      "source": "assets/blender/world/flower-patch.blend",
+      "root": "FlowerPatch",
+      "output": "public/assets/models/flower-patch.glb",
+      "texture": "public/assets/textures/flower-patch-basecolor.png",
+      "groups": [
+        { "name": "FlowersPink", "parent": "FlowerPatch" },
+        { "name": "FlowersYellow", "parent": "FlowerPatch" }
+      ]
+    },
+    {
+      "id": "stone",
+      "category": "world",
+      "source": "assets/blender/world/stone.blend",
+      "root": "Stone",
+      "output": "public/assets/models/stone.glb",
+      "texture": "public/assets/textures/stone-basecolor.png",
+      "groups": [
+        { "name": "StoneCluster", "parent": "Stone" }
+      ]
+    },
+    {
+      "id": "road",
+      "category": "world",
+      "source": "assets/blender/world/road.blend",
+      "root": "Road",
+      "output": "public/assets/models/road.glb",
+      "texture": "public/assets/textures/road-basecolor.png",
+      "groups": [
+        { "name": "RoadStraight", "parent": "Road" },
+        { "name": "RoadCrossing", "parent": "Road" }
+      ]
     }
   ]
 }

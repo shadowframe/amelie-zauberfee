@@ -1,9 +1,11 @@
 import type { Vector3 } from 'three';
 import { CONFIG } from '../core/Config';
 import type { Bounds, Obstacle, Point2 } from '../types';
+import { DEFAULT_LEVEL, LEVELS, levelBounds } from '../world/levels';
+const defaultBounds = levelBounds(LEVELS[DEFAULT_LEVEL]);
 /** Swept, axis-separated AABBs. The player has a conservative square footprint. */
 export class CollisionSystem {
- constructor(readonly obstacles: readonly Obstacle[], readonly bounds: Bounds = CONFIG.world, readonly radius: number = CONFIG.movement.radius) {}
+ constructor(readonly obstacles: readonly Obstacle[], readonly bounds: Bounds = defaultBounds, readonly radius: number = CONFIG.movement.radius) {}
  isWalkable(p: Point2): boolean {
   const r = this.radius, b = this.bounds;
   if (p.x < b.minX + r || p.x > b.maxX - r || p.z < b.minZ + r || p.z > b.maxZ - r) return false;

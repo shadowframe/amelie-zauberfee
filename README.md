@@ -1,6 +1,6 @@
 # Amélie · Die Lichtung
 
-Ein eigenständiges 3D-Adventure-Grundgerüst im groben Voxel-Stil für Touch, Maus und Tastatur. Figur, Bäume, Steine und Pflanzen bestehen ausschließlich aus klaren Quadern; die Figur bleibt bewusst sehr schlicht. Chibi und Schatztruhe werden aus lokalen Blender-Quellen als texturierte GLBs geladen; die übrige Welt entsteht weiterhin im Code. Keine fremden Modelle, keine Game Engine, kein Backend und kein Bildschirm-Joystick. Die Lichtung ist absichtlich still; der Lautstärkeregler bereitet spätere Audioinhalte vor.
+Ein eigenständiges 3D-Adventure-Grundgerüst im groben Voxel-Stil für Touch, Maus und Tastatur. Figur, Bäume, Steine und Pflanzen bleiben bewusst kantig und schlicht. Chibi, Schatztruhe, Pflanzen, Steine, Hecken und Straßenkacheln werden aus lokalen Blender-Quellen als texturierte GLBs geladen; Boden und weitere Szenenelemente entstehen im Code. Keine fremden Modelle, keine Game Engine, kein Backend und kein Bildschirm-Joystick. Das Spiel ist absichtlich still; der Lautstärkeregler bereitet spätere Audioinhalte vor.
 
 ## Start
 
@@ -36,27 +36,37 @@ Vitest prüft Simulation, Gesten, Animationen und Speicherung. Playwright prüft
 | E / kontextueller Button | Kiste in Reichweite öffnen oder schließen |
 | Escape / Menü links oben | Pausieren und Menü öffnen / schließen |
 
-Die türkisfarbene Kiste befindet sich rechts vor dem Startpunkt. Gehe näher heran, bis der Action-Button verfügbar ist. Die farbigen Würfel und größeren Gartenobjekte sind Hindernisse. Amélie läuft direkt zum Ziel, nicht automatisch um Hindernisse herum. Ein blockiertes Tap-Ziel endet am Hindernis; tippe einen Zwischenpunkt daneben an.
+Über **Menü → Level auswählen** wechselst du zwischen **Die Lichtung** und **Blumengarten**, ohne die Seite neu zu laden. In der Lichtung steht die Kiste rechts vor dem Startpunkt, im Blumengarten geradeaus hinter der Querstraße. Gehe näher heran, bis der Action-Button verfügbar ist. Farbige Würfel und größere Gartenobjekte sind Hindernisse. Amélie läuft direkt zum Ziel, nicht automatisch um Hindernisse herum. Ein blockiertes Tap-Ziel endet am Hindernis; tippe einen Zwischenpunkt daneben an.
 
-Im Menü: Grafikqualität, Kameraabstand, Berührungsempfindlichkeit, Oberflächengröße und vorbereitete Lautstärke. Die Empfindlichkeit beeinflusst die Bewegungsschwelle, ab der eine Berührung als Ziehen gilt. Der Status oben rechts ist einklappbar. Spielposition und Einstellungen werden lokal gespeichert. Zurücksetzen stellt Startposition, Kiste und Standardeinstellungen wieder her. Der Kistenzustand wird noch nicht über Neuladen hinweg gespeichert.
+Im Menü: Grafikqualität, Kameraabstand, Berührungsempfindlichkeit, Oberflächengröße und vorbereitete Lautstärke. Die Empfindlichkeit beeinflusst die Bewegungsschwelle, ab der eine Berührung als Ziehen gilt. Der Status oben rechts ist einklappbar. Das Spiel merkt sich Amélies Position pro Karte sowie die gemeinsamen Einstellungen lokal. Die Truhe bleibt nicht offen, wenn du die Karte wechselst oder die Seite neu lädst. **Spiel zurücksetzen** stellt die Standardeinstellungen wieder her, verwirft alle Kartenpositionen und startet in der Lichtung.
 
 ## Chibi und Pixel-Oberfläche
 
-Amélie ist ein grobes Chibi-Voxelmädchen mit großem Kopf, braunen schulterlangen Haaren, rosa Shirt und kurzer Jeanslatzhose. Sie ist die einzige Spielfigur; Variantenwahl und Figurenstudio sind entfernt. Frühere Spielstände behalten Position und Einstellungen, eine alte Figurenauswahl wird ignoriert. Idle-, Walk- und Action-Animationen bleiben erhalten und bewegen die benannten Pivots des geladenen Modells. Die Fotovorlage ist weder in den Assets noch im Spiel eingebunden.
+Amélie ist ein grobes Chibi-Voxelmädchen mit großem Kopf, braunen schulterlangen Haaren, rosa Shirt und kurzer Jeanslatzhose. Sie ist die einzige Spielfigur; Variantenwahl und Figurenstudio sind entfernt. Spielstände der Version 1 übernehmen Position und Einstellungen in die Lichtung, eine alte Figurenauswahl wird ignoriert. Idle-, Walk- und Action-Animationen bleiben erhalten und bewegen die benannten Pivots des geladenen Modells. Die Fotovorlage ist weder in den Assets noch im Spiel eingebunden.
 
-### Figur und Schatztruhe in Blender bearbeiten
+### Spielmodelle in Blender bearbeiten
 
 - `assets/blender/characters/amelie-chibi.blend` ist die maßgebliche Figurenquelle mit benannten Einzelteilen und UVs.
 - `assets/blender/items/treasure-chest.blend` enthält die bestehende Schatztruhe als editierbare Einzelteile mit Scharnier-Pivot.
-- `assets/blender/world/` ist für spätere Weltquellen vorgesehen; derzeit wird daraus kein Asset exportiert.
+- `assets/blender/world/tree.blend` enthält den editierbaren Baum.
+- `assets/blender/world/bush.blend` und `assets/blender/world/flower-patch.blend` enthalten Büsche und Blumenbeete.
+- `assets/blender/world/hedge.blend` enthält das Profil für alle vier Seiten der umlaufenden Hecke.
+- `assets/blender/world/stone.blend` enthält die editierbare Voxel-Steingruppe für beide Karten.
+- `assets/blender/world/road.blend` enthält die graue Straße mit unterbrochenem Mittelstreifen als Gerade und Vierwegekreuzung. Die [ASCII-Levelkarten](docs/levelmaps/README.md) legen fest, wo Straßenkacheln, Bäume, Blumenbeete, Büsche und Steine erscheinen.
 - `assets/blender/assets.json` registriert Quellen, Hierarchien und Ausgaben.
-- `public/assets/textures/{amelie-chibi,treasure-chest}-basecolor.png` sind die editierbaren Farbatlanten; `public/assets/models/{amelie-chibi,treasure-chest}.glb` bleiben die flachen Laufzeitpfade.
+- Die editierbaren Farbatlanten liegen unter `public/assets/textures/`, die zugehörigen GLBs unter `public/assets/models/`.
 
 Die gewünschte `.blend` öffnen und Einzelteile, UVs oder den Farbatlas bearbeiten. Nach Texture Paint zuerst **Image → Save All Images**, dann **File → Save** ausführen. Die aktuelle gepackte Blender-Textur ist beim Export maßgeblich; extern bearbeitete PNGs deshalb zuerst in Blender mit **Image → Reload** laden und anschließend Bilder sowie `.blend` speichern. Benannte Empties mit Hierarchie, Ursprung und Ruhepose erhalten. Das Standardprofil exportiert starre Gruppen; ein optionales, separates Skelettprofil für geriggte Figuren wird ausführlich im [Asset-Leitfaden](docs/ASSET_GUIDE.md#optionales-skelett--und-clipprofil) beschrieben. Anschließend mit lokal installiertem Blender exportieren:
 
 ```bash
 npm run assets:export                         # Alle registrierten Assets
 npm run assets:export -- --asset treasure-chest # Nur die Schatztruhe
+npm run assets:export -- --asset tree          # Nur den Baum
+npm run assets:export -- --asset bush          # Nur den Busch
+npm run assets:export -- --asset flower-patch  # Nur das Blumenbeet
+npm run assets:export -- --asset hedge         # Nur die Hecke
+npm run assets:export -- --asset stone         # Nur die Steine
+npm run assets:export -- --asset road          # Nur die Straßenkacheln
 npm run assets:export -- --list                # Katalog prüfen und auflisten, ohne Blender
 BLENDER_BIN=/pfad/zu/blender npm run assets:export
 ```
@@ -108,8 +118,9 @@ Vite verwendet relative Asset-Pfade (`base: './'`), auch für das Repository-Unt
 
 - [Architektur und Datenfluss](docs/ARCHITECTURE.md)
 - [Steuerung und Eingabepriorität](docs/CONTROLS.md)
+- [Levelkarten bearbeiten und hinzufügen](docs/levelmaps/README.md)
 - [GLB-/glTF-Integration](docs/ASSET_GUIDE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Verbindliche Entwicklungsregeln](AGENTS.md)
 
-Chibi- und Schatztruhen-GLB werden vor dem Spielstart lokal geladen. Solange erscheint „Chibi und Schatztruhe werden geladen …“; erst nach erfolgreichem Laden und Prüfen beider Modelle entstehen Spiel und Canvas. Ein fehlendes oder ungültiges Modell zeigt „Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden. Bitte lade die Seite erneut.“ statt eines spielbaren Fallbacks. Fremdinhalte werden nicht geladen. WebGL2 ist erforderlich. Wenn der Browser die 3D-Darstellung nicht starten kann, erscheint eine verständliche Meldung.
+Alle Spielmodelle einschließlich der Straßenkacheln werden vor dem Spielstart lokal geladen. Solange erscheint „Chibi und Schatztruhe werden geladen …“; erst nach erfolgreichem Laden und Prüfen aller Modelle entstehen Spiel und Canvas. Ein fehlendes oder ungültiges Modell zeigt „Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden. Bitte lade die Seite erneut.“ statt eines spielbaren Fallbacks. Fremdinhalte werden nicht geladen. WebGL2 ist erforderlich. Wenn der Browser die 3D-Darstellung nicht starten kann, erscheint eine verständliche Meldung.

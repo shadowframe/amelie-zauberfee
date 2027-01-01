@@ -2,32 +2,49 @@
 
 ## Kanonische Quellen und Laufzeitdateien
 
-Chibi und Schatztruhe sind lokale, editierbare Blender-Assets. Der grobe Quaderstil und die bisherige Truhenform bleiben erhalten; die übrige Welt entsteht weiterhin im Code. Keine Fotovorlage ist in `.blend`, Atlas oder GLB eingebettet. Fremde Modelle oder Audioquellen sind nicht nötig.
+Chibi, Schatztruhe, Baum, Busch, Blumenbeet, Hecke, Steine und Straßenkacheln sind lokale, editierbare Blender-Assets. Der Boden und weitere Szenenelemente entstehen im Code. Keine Fotovorlage ist in `.blend`, Atlas oder GLB eingebettet. Fremde Modelle oder Audioquellen sind nicht nötig.
 
 ```text
 assets/blender/
   assets.json
   characters/amelie-chibi.blend
   items/treasure-chest.blend
-  world/.gitkeep
+  world/tree.blend
+  world/bush.blend
+  world/flower-patch.blend
+  world/hedge.blend
+  world/stone.blend
+  world/road.blend
 ```
 
-`characters/`, `items/` und `world/` ordnen die **Quellen**, nicht die öffentlichen URLs. `world/` enthält derzeit kein exportiertes Weltasset.
+`characters/`, `items/` und `world/` ordnen die **Quellen**, nicht die öffentlichen URLs.
 
 | Asset | Editierbarer PNG-Farbatlas | Laufzeitmodell |
 | --- | --- | --- |
 | Chibi | `public/assets/textures/amelie-chibi-basecolor.png` | `public/assets/models/amelie-chibi.glb` |
 | Schatztruhe | `public/assets/textures/treasure-chest-basecolor.png` | `public/assets/models/treasure-chest.glb` |
+| Baum | `public/assets/textures/tree-basecolor.png` | `public/assets/models/tree.glb` |
+| Busch | `public/assets/textures/bush-basecolor.png` | `public/assets/models/bush.glb` |
+| Blumenbeet | `public/assets/textures/flower-patch-basecolor.png` | `public/assets/models/flower-patch.glb` |
+| Hecke | `public/assets/textures/hedge-basecolor.png` | `public/assets/models/hedge.glb` |
+| Steine | `public/assets/textures/stone-basecolor.png` | `public/assets/models/stone.glb` |
+| Straßenkacheln | `public/assets/textures/road-basecolor.png` | `public/assets/models/road.glb` |
 
 Die öffentlichen Pfade bleiben flach; insbesondere ändert sich die bestehende Chibi-URL nicht. Jede GLB enthält ihren PNG-Atlas, das Spiel lädt die editierbaren PNGs nicht separat. Ein GLB-Reimport nach Blender ist **kein vollständig verlustfreier Roundtrip**: Für die Laufzeit zusammengefasste Teile ersetzen die ursprüngliche Bearbeitungsstruktur nicht. Geometrie, UVs und Materialien immer in der kanonischen `.blend` bearbeiten; es gibt keinen TypeScript-Geometriecode zu regenerieren.
 
 ## Gemeinsamer Katalog und vorhandener Export
 
-`assets/blender/assets.json` enthält `version: 1` und eine `assets`-Liste. Jeder Eintrag beschreibt `id`, `category`, `source`, `root`, `output`, `texture` sowie `groups` mit `name` und `parent`. Pfade beziehen sich auf die Projektwurzel. Aktuelle IDs sind `amelie-chibi` und `treasure-chest`.
+`assets/blender/assets.json` enthält `version: 1` und eine `assets`-Liste. Jeder Eintrag beschreibt `id`, `category`, `source`, `root`, `output`, `texture` sowie `groups` mit `name` und `parent`. Pfade beziehen sich auf die Projektwurzel. `--list` zeigt die registrierten IDs.
 
 ```bash
 npm run assets:export                          # Alle Katalogeinträge exportieren
 npm run assets:export -- --asset treasure-chest # Nur diese ID exportieren
+npm run assets:export -- --asset tree           # Nur den Baum exportieren
+npm run assets:export -- --asset bush           # Nur den Busch exportieren
+npm run assets:export -- --asset flower-patch   # Nur das Blumenbeet exportieren
+npm run assets:export -- --asset hedge          # Nur die Hecke exportieren
+npm run assets:export -- --asset stone          # Nur die Steine exportieren
+npm run assets:export -- --asset road           # Nur die Straßenkacheln exportieren
 npm run assets:export -- --list                # Katalog prüfen und ohne Blender auflisten
 BLENDER_BIN=/pfad/zu/blender npm run assets:export
 ```
@@ -42,11 +59,11 @@ BLENDER_BIN=/pfad/zu/blender npm run assets:export
 
 ## Bearbeiten und Bilder speichern
 
-1. Die passende Quelle öffnen: `assets/blender/characters/amelie-chibi.blend` oder `assets/blender/items/treasure-chest.blend`. Einzelteile, Geometrie, UVs oder Materialfarben bearbeiten, dabei Quaderstil und Pivot-Vertrag erhalten.
+1. Die passende Quelle aus `assets/blender/characters/`, `assets/blender/items/` oder `assets/blender/world/` öffnen. Einzelteile, Geometrie, UVs oder Materialfarben bearbeiten, dabei Quaderstil und Pivot-Vertrag erhalten.
 2. Den gepackten Farbatlas im Bildeditor beziehungsweise Texture Paint bearbeiten. UV-Inseln bei Farbänderungen berücksichtigen.
 3. **Image → Save All Images**, danach **File → Save**. Nur die `.blend` zu speichern reicht für frische Texture-Paint-Änderungen nicht zuverlässig.
 4. Die **aktuelle gepackte Blender-Textur gewinnt** beim Export; daraus werden PNG und eingebetteter GLB-Atlas erzeugt. Eine extern bearbeitete PNG daher zuerst mit **Image → Reload** in Blender laden, anschließend **Image → Save All Images** und **File → Save** ausführen. Ein Export lädt externe PNG-Änderungen nicht stillschweigend über die gepackten Bildpixel.
-5. Mit `npm run assets:export` oder gezielt mit `-- --asset treasure-chest` exportieren und im Spiel ansehen. Erst dieser Schritt bringt Blender-Änderungen in die Laufzeit. Betroffene `.blend`, PNG und GLB gemeinsam weitergeben.
+5. Mit `npm run assets:export` oder gezielt mit `-- --asset bush` beziehungsweise `-- --asset flower-patch` exportieren und im Spiel ansehen. Erst dieser Schritt bringt Blender-Änderungen in die Laufzeit. Betroffene `.blend`, PNG und GLB gemeinsam weitergeben.
 
 ### Direkt aus der Blender-Python-Konsole
 
@@ -82,11 +99,33 @@ Die Pivot-Empties bewahren die Gelenkpositionen des starren Modells als Assetver
 
 Das Material der grünen Schale muss `ChestShell` heißen. Beschläge und andere Materialien bleiben getrennt, damit nur die Schale beim Öffnen umgefärbt wird. Die editierbaren Einzelteile werden nur für den Export innerhalb ihrer Gruppen zusammengefasst.
 
-ChestModel besitzt Root, Deckel und Materialzustand; `setOpen`, `update`, `reset` und `dispose` steuern den Lebenszyklus. Der Deckel dämpft zeitbasiert auf −1,12 Radiant beziehungsweise null. Reset schließt sofort und stellt die ursprüngliche Schalenfarbe wieder her. TestWorld behält Position `(2, 0.035, 0)`, Collider 1,04 × 0,86, Interaktionsradius 2, Rückmeldungen und Funken. Nur die bisherige Codegeometrie wurde durch die texturierte GLB ersetzt. Der Öffnungszustand wird weiterhin nicht gespeichert.
+ChestModel besitzt Root, Deckel und Materialzustand; `setOpen`, `update`, `reset` und `dispose` steuern den Lebenszyklus. Der Deckel dämpft zeitbasiert auf −1,12 Radiant beziehungsweise null. Reset schließt sofort und stellt die ursprüngliche Schalenfarbe wieder her. Die [Levelkarte](levelmaps/README.md) gibt die Position der Truhe vor; Collider 1,04 × 0,86, Interaktionsradius 2, Rückmeldungen und Funken bleiben Laufzeitverhalten. Beide Karten nutzen dasselbe Modell. Der Öffnungszustand wird nicht gespeichert und beim Kartenwechsel zurückgesetzt.
+
+### Baum
+
+Die Baumquelle `assets/blender/world/tree.blend` enthält das Root-Empty `Tree` und die starren Gruppen `Trunk` und `Crown`. Alle Karten verwenden das exportierte Modell; die Levelkarte bestimmt die Positionen, die Laufzeit die Kollisionskörper. Nach Änderungen die Baumquelle speichern und mit `npm run assets:export -- --asset tree` GLB und Atlas aktualisieren.
+
+### Büsche und Blumenbeete
+
+`Bush` enthält die Gruppen `BushLight` und `BushSage`, `FlowerPatch` die Gruppen `FlowersPink` und `FlowersYellow`. Jede Gruppe enthält eine vollständige Variante; die Laufzeit zeigt pro Instanz nur eine davon. Farben und Geometrie kommen aus Blender, Positionen, Bodenflecken und Busch-Collider bleiben in der Laufzeit. Beide Varianten in Blender bearbeiten und ihre benannten Gruppen beibehalten.
+
+### Hecken
+
+`Hedge` enthält die Gruppen `HedgeBase` und `HedgeTop`. Beide sind in Blender je eine Einheit breit und tief. Das Spiel skaliert sie für jede der vier Seiten der umlaufenden Begrenzungshecke unabhängig in X und Z. Farben und Grundgeometrie kommen aus Blender; Platzierung und Collider bleiben in der Laufzeit.
+
+### Steine
+
+`Stone` enthält die starre Gruppe `StoneCluster` mit Hauptstein und kleinerem Bruchstück. Der Pivot sitzt auf Bodenhöhe und bleibt beim Bearbeiten unverändert. Im Spiel startet der Hauptstein an Y=0, seine Oberkante liegt bei Y=0,75 vor der Platzierungsskalierung. Das Modell muss am Boden in den Collider passen (X von −0,825 bis 0,825, Z von −0,625 bis 0,625). Alle `S`-Kacheln nutzen dieselbe exportierte Geometrie in unterschiedlichen Größen. Die ASCII-Karte bestimmt Positionen, das Spiel verwaltet die Collider. Nach dem Speichern mit `npm run assets:export -- --asset stone` exportieren.
+
+### Straßenkacheln
+
+`Road` enthält zwei direkte Gruppen: `RoadStraight` (Gerade) und `RoadCrossing` (Vierwegekreuzung). Beide Kacheln liegen am selben Ursprung; Blender öffnet die Gerade in der lokalen Ansicht. Mit **Num /** zurück zur Gesamtansicht wechseln und die gewünschte Kachel zur Bearbeitung isolieren. Eine Kachel belegt 2,4 × 2,4 Spieleinheiten; die Fahrbahn ist 2,2 Einheiten breit und reicht an den Anschlüssen bis zur Kachelgrenze. Die Gerade läuft ungedreht entlang der Blender-Y-Achse (im Spiel entlang Z). Die Kreuzungsmitte bleibt ohne Markierung, damit sich die unterbrochenen Mittellinien der Zufahrten nicht überlagern.
+
+Ursprünge, Anschlüsse und Oberkanten beider Kacheln beim Bearbeiten erhalten. Im gepackten Farbatlas liegen von links nach rechts Asphalt, Flanken und Mittelstrich. Mit der Vertexgruppe `Center Dash` lässt sich der Mittelstrich in Blender auswählen. Nach dem Speichern mit `npm run assets:export -- --asset road` exportieren. Zum Umlegen oder Verlängern der Straße oder zum Anlegen einer weiteren Karte genügen die [ASCII-Levelkarten](levelmaps/README.md), kein Blender-Export.
 
 ## Laden und prüfen
 
-GLTFLoader lädt beide GLBs relativ zu `import.meta.env.BASE_URL` **vor** `new Game`. Das funktioniert auch bei Veröffentlichung in Repository-Unterverzeichnissen. Solange eines der Modelle fehlt, zeigt `.asset-loading[role=status]` genau „Chibi und Schatztruhe werden geladen …“; Canvas und `window.__game` existieren noch nicht. Erst erfolgreiche Lade- und Vertragsprüfung beider Modelle gibt den Start frei.
+GLTFLoader lädt alle Spielmodelle relativ zu `import.meta.env.BASE_URL` **vor** `new Game`. Das funktioniert auch bei Veröffentlichung in Repository-Unterverzeichnissen. Solange eines der Modelle fehlt, zeigt `.asset-loading[role=status]` genau „Chibi und Schatztruhe werden geladen …“; Canvas und `window.__game` existieren noch nicht. Erst erfolgreiche Lade- und Vertragsprüfung aller Modelle gibt den Start frei.
 
 Ein fehlendes, beschädigtes oder vertragswidriges Modell zeigt einen sichtbaren `role=alert`: „Die Spielmodelle (Chibi/Schatztruhe) konnten nicht geladen werden. Bitte lade die Seite erneut.“ Es startet **kein** spielbarer Fallback. Der spätere HUD-Status ist unabhängig vom Ladestatus. Modelle geben ihre besessenen Geometrien, Materialien und Texturen bei `dispose` frei.
 
@@ -171,5 +210,5 @@ Die folgenden Schritte sind **Vorschläge**, keine vorhandenen Optionen oder zug
 | Statische Weltkollektionen | Eigenes Exportprofil für ausgewählte Blender-Collections und räumliche Gruppen einführen; Instancing/Culling berücksichtigen und Collider als getrennte, einfache Daten definieren, nicht aus visuellen Dreiecken ableiten. |
 | Asset-spezifische Laufzeitintegration | Neue Katalogeinträge benötigen weiterhin eine explizite URL, einen passenden Model-Adapter und echte Assettests; der Export allein registriert kein Asset im Spiel. |
 
-Das aktuelle Projekt bleibt ein kleiner gemeinsamer Export für zwei Assets, keine allgemeine Asset-Engine. Neue Katalogeinträge allein erzeugen noch keine Laufzeitintegration oder Interaktion. Vor zusätzlichen Kompressions-/Geometrie-Decodern erst auf realen iOS-/Android-Geräten messen; das DPR-Limit ersetzt keine Assetbudgets. Fremde Assets nur mit geklärter Herkunft und Lizenz ergänzen.
+Das aktuelle Projekt bleibt ein kleiner gemeinsamer Export, keine allgemeine Asset-Engine. Neue Katalogeinträge allein erzeugen noch keine Laufzeitintegration oder Interaktion. Vor zusätzlichen Kompressions-/Geometrie-Decodern erst auf realen iOS-/Android-Geräten messen; das DPR-Limit ersetzt keine Assetbudgets. Fremde Assets nur mit geklärter Herkunft und Lizenz ergänzen.
 

@@ -24,6 +24,7 @@ const animationNames: Record<string, string> = {
 export class HUD {
   private readonly root: HTMLDivElement;
   private readonly events = new AbortController();
+  private readonly levelHeading: HTMLHeadingElement;
   private readonly actionButton: HTMLButtonElement;
   private readonly actionName: HTMLElement;
   private readonly interactionName: HTMLElement;
@@ -45,7 +46,7 @@ export class HUD {
       <header class="hud-header">
         <div class="garden-brand">
           <span class="eyebrow brand-eyebrow"><span class="brand-spark" aria-hidden="true"></span> AMÉLIE</span>
-          <h1>Die Lichtung</h1>
+          <h1></h1>
         </div>
         <button class="menu-toggle pixel-panel" type="button" aria-label="Spielmenü öffnen" title="Spielmenü öffnen · Esc" data-testid="menu-button">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
@@ -75,6 +76,7 @@ export class HUD {
         </section>
       </footer>`;
     container.append(this.root);
+    this.levelHeading = this.root.querySelector<HTMLHeadingElement>('h1')!;
     this.actionButton = this.root.querySelector<HTMLButtonElement>('.action-button')!;
     this.actionName = this.root.querySelector<HTMLElement>('.action-name')!;
     this.interactionName = this.root.querySelector<HTMLElement>('.interaction-name')!;
@@ -98,6 +100,15 @@ export class HUD {
 
   private static nextId = 0;
 
+  setLevelName(name: string): void {
+    if (this.levelHeading.textContent === name) return;
+    this.levelHeading.textContent = name;
+    if (this.toastTimer !== undefined) {
+      window.clearTimeout(this.toastTimer);
+      this.hideToast();
+    }
+  }
+
   update(data: HUDData): void {
     this.setText(this.position, `${data.x.toFixed(1).replace('.', ',')} / ${data.z.toFixed(1).replace('.', ',')}`);
     this.setText(this.speed, `${data.speed.toFixed(1).replace('.', ',')} m/s`);
@@ -116,15 +127,17 @@ export class HUD {
     if (element.textContent !== text) element.textContent = text;
   }
 
+  private hideToast(): void {
+    this.toast.classList.remove('is-visible');
+    this.toast.textContent = '';
+    this.toastTimer = undefined;
+  }
+
   notify(message: string): void {
     window.clearTimeout(this.toastTimer);
     this.toast.textContent = message;
     this.toast.classList.add('is-visible');
-    this.toastTimer = window.setTimeout(() => {
-      this.toast.classList.remove('is-visible');
-      this.toast.textContent = '';
-      this.toastTimer = undefined;
-    }, 5000);
+    this.toastTimer = window.setTimeout(() => this.hideToast(), 5000);
   }
 
   applySettings(settings: GameSettings): void {
