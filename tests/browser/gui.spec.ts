@@ -1,11 +1,5 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
-
-async function snapshot(page: Page) {
-  return page.evaluate(() => {
-    if (!window.__game) throw new Error('Spiel nicht bereit');
-    return window.__game.snapshot();
-  });
-}
+import { test, expect, type Locator } from '@playwright/test';
+import { snapshot } from '../helpers/gamePage';
 async function minimumSize(locator: Locator, minimum: number): Promise<void> {
   expect(await locator.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(minimum);
 }

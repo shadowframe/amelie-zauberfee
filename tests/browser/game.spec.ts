@@ -1,13 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { snapshot, waitForGame } from '../helpers/gamePage';
 
 const errors = new WeakMap<Page, string[]>();
 const poll = { intervals: [25, 50, 100], timeout: 5000 };
-async function snapshot(page: Page) {
-  return page.evaluate(() => {
-    if (!window.__game) throw new Error('Spiel nicht bereit');
-    return window.__game.snapshot();
-  });
-}
 async function settle(page: Page) {
   await expect.poll(async () => (await snapshot(page)).speed, poll).toBe(0);
 }
@@ -33,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', error => messages.push(error.message));
   await page.goto('/');
   await expect(page.getByTestId('world')).toBeVisible();
-  await expect.poll(() => page.evaluate(() => Boolean(window.__game)), poll).toBe(true);
+  await waitForGame(page);
 });
 test.afterEach(({ page }) => { expect(errors.get(page)).toEqual([]); });
 

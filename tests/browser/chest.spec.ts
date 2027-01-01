@@ -1,6 +1,7 @@
 /// <reference lib="es2024.promise" />
 import { Buffer } from 'node:buffer';
 import { test, expect, type Page } from '@playwright/test';
+import { snapshot } from '../helpers/gamePage';
 
 const modelPath = '/assets/models/treasure-chest.glb';
 const modelRoute = '**/assets/models/treasure-chest.glb';
@@ -14,13 +15,6 @@ interface ChestGlb {
   images: { bufferView?: number; mimeType?: string; uri?: string }[];
   bufferViews: { buffer: number; byteOffset?: number; byteLength: number }[];
   buffers: { uri?: string }[];
-}
-
-async function snapshot(page: Page) {
-  return page.evaluate(() => {
-    if (!window.__game) throw new Error('Spiel nicht bereit');
-    return window.__game.snapshot();
-  });
 }
 
 async function expectNoGame(page: Page): Promise<void> {
